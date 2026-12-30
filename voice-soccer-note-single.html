@@ -1,0 +1,3428 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f5c3a" />
+  <meta name="description" content="スマホ片手で使える3モード切替型（選手・コーチ・自分）音声サッカーノート。試合前30秒チェック・Googleスプレッドシート連携・A4/A6白黒印刷対応。" />
+  <title>3モード音声サッカーノート</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <style>
+/* ==========================================================================
+   3モード切替型・音声サッカーノート — Mobile-First Styles & Monochrome Print
+   ========================================================================== */
+
+:root {
+  --bg-page: #f4f7f5;
+  --bg-surface: #ffffff;
+  --bg-subtle: #edf2ef;
+  --bg-active: #e2eee8;
+
+  --text-main: #132019;
+  --text-sub: #4a5d52;
+  --text-muted: #708478;
+
+  --border-light: #d7e0da;
+  --border-strong: #9fb2a6;
+
+  --brand-primary: #0f5c3a;
+  --brand-primary-hover: #0b462c;
+  --brand-primary-soft: #e5f2ec;
+
+  --mode-player: #0f5c3a;
+  --mode-player-soft: #e6f4ed;
+  --mode-coach: #1b4965;
+  --mode-coach-soft: #e7f0f6;
+  --mode-self: #6b4423;
+  --mode-self-soft: #f5ede6;
+
+  --mic-idle-bg: #132019;
+  --mic-rec-bg: #c92a2a;
+  --mic-rec-soft: #fff5f5;
+
+  --ok-color: #0f5c3a;
+  --ok-bg: #e6f4ed;
+  --ng-color: #b02a37;
+  --ng-bg: #fcebec;
+  --warn-color: #9c5700;
+  --warn-bg: #fff4e5;
+
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --shadow-card: 0 2px 8px rgba(19, 32, 25, 0.05);
+  --nav-height: 68px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "BIZ UDPGothic", "Noto Sans JP", -apple-system, BlinkMacSystemFont, sans-serif;
+  color: var(--text-main);
+  background-color: var(--bg-page);
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-page);
+  color: var(--text-main);
+  line-height: 1.55;
+  min-height: 100dvh;
+}
+
+/* App Shell */
+.app-shell {
+  max-width: 520px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px) + 20px);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Top Header */
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border-light);
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.brand-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brand-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--brand-primary);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  font-size: 18px;
+}
+
+.app-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sync-pill {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-subtle);
+  color: var(--text-sub);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.sync-pill.is-connected {
+  background: var(--ok-bg);
+  color: var(--ok-color);
+  border-color: #b7dfc9;
+}
+
+/* Quick 30-Sec Check Banner on Top */
+.quick-check-bar {
+  margin: 12px 14px 4px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--text-main);
+  color: #ffffff;
+  border: none;
+  width: calc(100% - 28px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  text-align: left;
+  box-shadow: var(--shadow-card);
+  transition: transform 0.12s ease, opacity 0.15s ease;
+}
+
+.quick-check-bar:active {
+  transform: scale(0.985);
+}
+
+.quick-check-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.quick-check-badge {
+  background: #ffd43b;
+  color: #132019;
+  font-weight: 800;
+  font-size: 0.75rem;
+  padding: 4px 8px;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.quick-check-text {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.quick-check-arrow {
+  font-size: 1rem;
+  font-weight: 800;
+  opacity: 0.85;
+}
+
+/* Main Content Area */
+.main-content {
+  padding: 10px 14px 20px;
+  flex: 1;
+}
+
+.view-panel {
+  display: none;
+}
+
+.view-panel.is-active {
+  display: block;
+}
+
+/* 3 Mode Selector Cards (Large One-Handed Buttons) */
+.section-caption {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-sub);
+  margin: 4px 2px 8px;
+}
+
+.mode-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.mode-btn {
+  appearance: none;
+  border: 2px solid var(--border-light);
+  background: var(--bg-surface);
+  border-radius: var(--radius-md);
+  padding: 12px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  min-height: 86px;
+  box-shadow: var(--shadow-card);
+  transition: transform 0.1s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.mode-btn:active {
+  transform: scale(0.97);
+}
+
+.mode-btn-emoji {
+  font-size: 1.45rem;
+  line-height: 1;
+}
+
+.mode-btn-title {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.mode-btn-sub {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.mode-btn[data-mode="player"].is-selected {
+  border-color: var(--mode-player);
+  background: var(--mode-player-soft);
+}
+.mode-btn[data-mode="player"].is-selected .mode-btn-title {
+  color: var(--mode-player);
+}
+
+.mode-btn[data-mode="coach"].is-selected {
+  border-color: var(--mode-coach);
+  background: var(--mode-coach-soft);
+}
+.mode-btn[data-mode="coach"].is-selected .mode-btn-title {
+  color: var(--mode-coach);
+}
+
+.mode-btn[data-mode="self"].is-selected {
+  border-color: var(--mode-self);
+  background: var(--mode-self-soft);
+}
+.mode-btn[data-mode="self"].is-selected .mode-btn-title {
+  color: var(--mode-self);
+}
+
+/* Card Surface */
+.card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  box-shadow: var(--shadow-card);
+  margin-bottom: 14px;
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.card-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.mode-tag {
+  font-size: 0.75rem;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.mode-tag.tag-player {
+  background: var(--mode-player-soft);
+  color: var(--mode-player);
+}
+.mode-tag.tag-coach {
+  background: var(--mode-coach-soft);
+  color: var(--mode-coach);
+}
+.mode-tag.tag-self {
+  background: var(--mode-self-soft);
+  color: var(--mode-self);
+}
+
+/* Form Elements (16px+ prevents iOS zoom on focus) */
+.field-group {
+  margin-bottom: 14px;
+}
+
+.field-group:last-child {
+  margin-bottom: 0;
+}
+
+.field-label {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--text-main);
+  margin-bottom: 6px;
+}
+
+.field-hint {
+  display: block;
+  font-size: 0.76rem;
+  color: var(--text-sub);
+  margin-bottom: 8px;
+}
+
+.text-input,
+.text-area,
+.select-input {
+  width: 100%;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text-main);
+  background: #ffffff;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.text-input:focus,
+.text-area:focus,
+.select-input:focus {
+  outline: none;
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 3px rgba(15, 92, 58, 0.14);
+}
+
+.text-area {
+  resize: vertical;
+  min-height: 96px;
+}
+
+.text-area.is-large {
+  min-height: 148px;
+}
+
+/* Large Voice Input Button */
+.voice-btn {
+  appearance: none;
+  width: 100%;
+  min-height: 54px;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--mic-idle-bg);
+  background: var(--mic-idle-bg);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 800;
+  padding: 12px 16px;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: transform 0.1s ease, background-color 0.15s ease;
+}
+
+.voice-btn:active {
+  transform: scale(0.985);
+}
+
+.voice-btn.is-compact {
+  min-height: 44px;
+  font-size: 0.88rem;
+  padding: 8px 12px;
+  background: var(--bg-subtle);
+  color: var(--text-main);
+  border-color: var(--border-strong);
+}
+
+.voice-btn.is-recording {
+  background: var(--mic-rec-bg);
+  border-color: var(--mic-rec-bg);
+  color: #ffffff;
+  animation: pulse-rec 1.2s infinite;
+}
+
+@keyframes pulse-rec {
+  0% { box-shadow: 0 0 0 0 rgba(201, 42, 42, 0.45); }
+  70% { box-shadow: 0 0 0 10px rgba(201, 42, 42, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(201, 42, 42, 0); }
+}
+
+.interim-preview {
+  display: none;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--mic-rec-bg);
+  background: var(--mic-rec-soft);
+  border: 1px dashed #ffa8a8;
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  margin-bottom: 8px;
+}
+
+.interim-preview.is-visible {
+  display: block;
+}
+
+/* Player Mode — AI Interview Step Wizard */
+.step-progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.step-dot {
+  flex: 1;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+  transition: background-color 0.2s ease;
+}
+
+.step-dot.is-done {
+  background: #67b38d;
+  border-color: #67b38d;
+}
+
+.step-dot.is-current {
+  background: var(--mode-player);
+  border-color: var(--mode-player);
+}
+
+.ai-prompt-box {
+  background: var(--mode-player-soft);
+  border: 1px solid #bddfcf;
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.ai-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--mode-player);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.ai-question {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--text-main);
+  line-height: 1.45;
+}
+
+.ai-sub {
+  margin: 3px 0 0;
+  font-size: 0.78rem;
+  color: var(--text-sub);
+}
+
+/* 6-Item O/X Check List */
+.ox-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.ox-item-btn {
+  appearance: none;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--border-light);
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  transition: transform 0.08s ease, border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.ox-item-btn:active {
+  transform: scale(0.985);
+}
+
+.ox-item-label {
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.ox-mark {
+  width: 44px;
+  height: 38px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font-size: 1.35rem;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+
+.ox-item-btn.is-maru {
+  border-color: var(--ok-color);
+  background: var(--ok-bg);
+}
+
+.ox-item-btn.is-maru .ox-mark {
+  background: var(--ok-color);
+  color: #ffffff;
+}
+
+.ox-item-btn.is-batsu {
+  border-color: var(--ng-color);
+  background: var(--ng-bg);
+}
+
+.ox-item-btn.is-batsu .ox-mark {
+  background: var(--ng-color);
+  color: #ffffff;
+}
+
+/* Step Navigation Buttons */
+.step-nav {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.btn {
+  appearance: none;
+  min-height: 52px;
+  border-radius: var(--radius-md);
+  font-family: inherit;
+  font-size: 0.98rem;
+  font-weight: 800;
+  padding: 12px 16px;
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform 0.1s ease, background-color 0.15s ease;
+}
+
+.btn:active {
+  transform: scale(0.985);
+}
+
+.btn-full {
+  width: 100%;
+}
+
+.btn-primary {
+  background: var(--brand-primary);
+  color: #ffffff;
+  flex: 2;
+}
+
+.btn-primary:hover {
+  background: var(--brand-primary-hover);
+}
+
+.btn-secondary {
+  background: var(--bg-subtle);
+  color: var(--text-main);
+  border-color: var(--border-strong);
+  flex: 1;
+}
+
+.btn-coach {
+  background: var(--mode-coach);
+  color: #ffffff;
+}
+
+.btn-outline {
+  background: #ffffff;
+  color: var(--text-main);
+  border-color: var(--border-strong);
+}
+
+.btn-sm {
+  min-height: 38px;
+  font-size: 0.82rem;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+}
+
+/* Coach Mode — Sentence Mover Chips */
+.sentence-mover {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  margin: 12px 0 16px;
+}
+
+.sentence-chip {
+  background: #ffffff;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sentence-chip:last-child {
+  margin-bottom: 0;
+}
+
+.sentence-chip-text {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.sentence-chip-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sentence-chip-select {
+  font-size: 14px;
+  font-weight: 700;
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-subtle);
+  color: var(--text-main);
+}
+
+/* Pre-Match 30-Sec Check View */
+.check30-card {
+  background: #ffffff;
+  border: 2px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow-card);
+}
+
+.check30-card.card-player { border-color: var(--mode-player); }
+.check30-card.card-coach { border-color: var(--mode-coach); }
+.check30-card.card-self { border-color: var(--mode-self); }
+
+.check30-block {
+  background: var(--bg-subtle);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  margin-top: 10px;
+}
+
+.check30-label {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--text-sub);
+  margin-bottom: 4px;
+}
+
+.check30-value {
+  font-size: 1.12rem;
+  font-weight: 900;
+  color: var(--text-main);
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+.ng-badge-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.ng-badge {
+  font-size: 0.78rem;
+  font-weight: 800;
+  background: var(--ng-bg);
+  color: var(--ng-color);
+  border: 1px solid #f1aeb5;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+/* History & Print Selection */
+.filter-pills {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  margin-bottom: 12px;
+}
+
+.filter-pill {
+  appearance: none;
+  border: 1.5px solid var(--border-strong);
+  background: #ffffff;
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 800;
+  padding: 7px 13px;
+  border-radius: 999px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.filter-pill.is-active {
+  background: var(--text-main);
+  border-color: var(--text-main);
+  color: #ffffff;
+}
+
+.history-item {
+  background: #ffffff;
+  border: 1.5px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  margin-bottom: 10px;
+}
+
+.history-item.is-checked-for-print {
+  border-color: var(--text-main);
+  background: #f8faf9;
+}
+
+.history-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.history-date {
+  font-size: 0.88rem;
+  font-weight: 800;
+}
+
+.sync-badge {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.sync-badge.synced {
+  background: var(--ok-bg);
+  color: var(--ok-color);
+}
+
+.sync-badge.unsynced {
+  background: var(--warn-bg);
+  color: var(--warn-color);
+}
+
+.history-summary {
+  font-size: 0.88rem;
+  color: var(--text-main);
+  margin-bottom: 10px;
+  white-space: pre-wrap;
+}
+
+.history-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Print Toolbar & Monochrome Preview */
+.print-toolbar {
+  background: var(--text-main);
+  color: #ffffff;
+  border-radius: var(--radius-md);
+  padding: 14px;
+  margin-bottom: 14px;
+}
+
+.layout-toggle-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.layout-toggle-btn {
+  appearance: none;
+  min-height: 46px;
+  border-radius: var(--radius-sm);
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  background: transparent;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 800;
+  padding: 8px;
+  cursor: pointer;
+}
+
+.layout-toggle-btn.is-active {
+  background: #ffffff;
+  color: #000000;
+  border-color: #ffffff;
+}
+
+/* Pure Monochrome Print Sheet (Screen Preview + Actual Print) */
+.print-preview-wrapper {
+  background: #ffffff;
+  color: #000000;
+  border: 2px solid #000000;
+  padding: 14px;
+  margin-bottom: 16px;
+  font-family: "Hiragino Kaku Gothic ProN", "BIZ UDPGothic", "Noto Sans JP", sans-serif;
+}
+
+.mono-sheet-a4 {
+  background: #ffffff;
+  color: #000000;
+}
+
+.mono-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  border-bottom: 2.5px solid #000000;
+  padding-bottom: 6px;
+  margin-bottom: 10px;
+}
+
+.mono-doc-title {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 900;
+  color: #000000;
+}
+
+.mono-meta {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #000000;
+}
+
+.mono-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 10px;
+}
+
+.mono-table th,
+.mono-table td {
+  border: 1.5px solid #000000;
+  padding: 7px 9px;
+  text-align: left;
+  vertical-align: top;
+  color: #000000;
+  background: #ffffff;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.mono-table th {
+  width: 28%;
+  font-weight: 900;
+}
+
+.mono-ox-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 10px;
+}
+
+.mono-ox-table th,
+.mono-ox-table td {
+  border: 1.5px solid #000000;
+  padding: 6px;
+  text-align: center;
+  color: #000000;
+  background: #ffffff;
+  font-size: 0.82rem;
+}
+
+.mono-ox-mark {
+  font-size: 1.15rem;
+  font-weight: 900;
+}
+
+.mono-box {
+  border: 1.5px solid #000000;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  background: #ffffff;
+  color: #000000;
+}
+
+.mono-box-title {
+  font-size: 0.82rem;
+  font-weight: 900;
+  border-bottom: 1px solid #000000;
+  padding-bottom: 3px;
+  margin-bottom: 6px;
+}
+
+.mono-box-body {
+  font-size: 0.88rem;
+  min-height: 44px;
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+
+.mono-handwrite-box {
+  border: 1.5px dashed #000000;
+  padding: 8px 10px;
+  min-height: 62px;
+  background: #ffffff;
+  color: #000000;
+}
+
+/* A6 4-up (2x2 on A4) Grid */
+.mono-grid-a6 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  border: 1.5px solid #000000;
+  background: #ffffff;
+}
+
+.mono-a6-cell {
+  border: 1px dashed #000000;
+  padding: 8px;
+  background: #ffffff;
+  color: #000000;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-height: 230px;
+}
+
+.mono-a6-header {
+  border-bottom: 1.5px solid #000000;
+  padding-bottom: 3px;
+  display: flex;
+  justify-content: space-between;
+  font-weight: 900;
+  font-size: 0.78rem;
+}
+
+.mono-a6-section {
+  border: 1px solid #000000;
+  padding: 4px 6px;
+}
+
+.mono-a6-label {
+  font-weight: 900;
+  font-size: 0.68rem;
+}
+
+.mono-a6-text {
+  white-space: pre-wrap;
+  font-size: 0.72rem;
+}
+
+.mono-a6-ox {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  border: 1px solid #000000;
+  padding: 3px 4px;
+  font-size: 0.66rem;
+  font-weight: 700;
+}
+
+/* Code Copy Block in Settings */
+.code-box {
+  background: #f4f6f5;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+  max-height: 210px;
+  overflow: auto;
+  white-space: pre;
+  color: #132019;
+  margin: 8px 0;
+}
+
+/* Toast Notification */
+.toast-banner {
+  position: fixed;
+  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px) + 12px);
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: #132019;
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 800;
+  padding: 11px 18px;
+  border-radius: 999px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+  z-index: 90;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  max-width: calc(100vw - 32px);
+  text-align: center;
+}
+
+.toast-banner.is-shown {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Bottom Navigation Bar (Thumb Zone) */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  background: #ffffff;
+  border-top: 1px solid var(--border-light);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.bottom-nav-inner {
+  max-width: 520px;
+  margin: 0 auto;
+  height: var(--nav-height);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.nav-tab-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+  padding: 6px 2px;
+}
+
+.nav-tab-icon {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.nav-tab-label {
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.nav-tab-btn.is-active {
+  color: var(--brand-primary);
+}
+
+.nav-tab-btn.is-active .nav-tab-icon {
+  transform: translateY(-1px);
+}
+
+/* Responsive tweaks for A6 preview on narrow phone screens */
+@media (max-width: 420px) {
+  .screen-only-a6-stack.mono-grid-a6 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   STRICT MONOCHROME PRINT RULES (@media print) — A4 & A6 (4-up on A4)
+   ========================================================================== */
+@page {
+  size: A4 portrait;
+  margin: 8mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 11pt;
+  }
+
+  .app-header,
+  .quick-check-bar,
+  .bottom-nav,
+  .toast-banner,
+  .no-print {
+    display: none !important;
+  }
+
+  .app-shell,
+  .main-content {
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .view-panel {
+    display: none !important;
+  }
+
+  #view-history {
+    display: block !important;
+  }
+
+  .print-preview-wrapper {
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .mono-sheet-a4 {
+    width: 100% !important;
+    page-break-inside: avoid;
+  }
+
+  .mono-grid-a6 {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    grid-template-rows: 136mm 136mm !important;
+    width: 100% !important;
+    height: 273mm !important;
+    border: 1.5px solid #000000 !important;
+    page-break-inside: avoid;
+  }
+
+  .mono-a6-cell {
+    border: 1px dashed #000000 !important;
+    padding: 5mm !important;
+    overflow: hidden !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  * {
+    box-shadow: none !important;
+    text-shadow: none !important;
+    color: #000000 !important;
+    background-color: transparent !important;
+  }
+}
+
+</style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="app-header no-print">
+      <div class="brand-group">
+        <div class="brand-icon" aria-hidden="true">⚽</div>
+        <h1 class="app-title">音声サッカーノート</h1>
+      </div>
+      <button type="button" id="btn-header-sync-status" class="sync-pill" aria-label="スプレッドシート連携状態">
+        📱 本体保存モード
+      </button>
+    </header>
+
+    <!-- Top Quick Access: Pre-Match 30-Second Check -->
+    <button type="button" id="btn-top-check30" class="quick-check-bar no-print">
+      <span class="quick-check-left">
+        <span class="quick-check-badge">試合前30秒</span>
+        <span class="quick-check-text">直近の課題と合言葉をパッと確認</span>
+      </span>
+      <span class="quick-check-arrow" aria-hidden="true">→</span>
+    </button>
+
+    <!-- Main Views -->
+    <main class="main-content">
+
+      <!-- ================================================================
+           VIEW 1: RECORD (3 MODES)
+           ================================================================ -->
+      <section id="view-record" class="view-panel is-active" aria-label="ノート記録画面">
+        <p class="section-caption">モードをえらんで記録</p>
+        <div class="mode-grid" role="tablist" aria-label="3モード切替">
+          <button type="button" id="btn-mode-player" class="mode-btn is-selected" data-mode="player" role="tab" aria-selected="true">
+            <span class="mode-btn-emoji" aria-hidden="true">🏃</span>
+            <span class="mode-btn-title">① 選手</span>
+            <span class="mode-btn-sub">1問ずつ対話</span>
+          </button>
+          <button type="button" id="btn-mode-coach" class="mode-btn" data-mode="coach" role="tab" aria-selected="false">
+            <span class="mode-btn-emoji" aria-hidden="true">📋</span>
+            <span class="mode-btn-title">② コーチ</span>
+            <span class="mode-btn-sub">ひとりごと整理</span>
+          </button>
+          <button type="button" id="btn-mode-self" class="mode-btn" data-mode="self" role="tab" aria-selected="false">
+            <span class="mode-btn-emoji" aria-hidden="true">🧪</span>
+            <span class="mode-btn-title">③ 自分</span>
+            <span class="mode-btn-sub">実験・体感ログ</span>
+          </button>
+        </div>
+
+        <!-- ① PLAYER MODE (Step-by-step AI Interview) -->
+        <div id="panel-mode-player" class="mode-panel">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">① 選手モード</h2>
+              <span id="player-step-indicator" class="mode-tag tag-player">ステップ 1 / 6</span>
+            </div>
+
+            <div class="step-progress" id="player-step-dots" aria-hidden="true">
+              <span class="step-dot is-current"></span>
+              <span class="step-dot"></span>
+              <span class="step-dot"></span>
+              <span class="step-dot"></span>
+              <span class="step-dot"></span>
+              <span class="step-dot"></span>
+            </div>
+
+            <!-- Step 1: Date & Opponent -->
+            <div class="player-step" data-step="1">
+              <div class="ai-prompt-box">
+                <div class="ai-avatar" aria-hidden="true">🤖</div>
+                <div>
+                  <p class="ai-question">おつかれさま！まずは「日付」と「対戦相手」を教えてね。</p>
+                  <p class="ai-sub">練習の日は「チーム練習」「紅白戦」でもOK！</p>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="player-date">📅 日付（自動入力）</label>
+                <input type="date" id="player-date" class="text-input" />
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="player-opponent">🆚 対戦相手・メニュー</label>
+                <button type="button" id="mic-player-opponent" class="voice-btn" data-target="player-opponent">
+                  🎤 声で対戦相手を入れる
+                </button>
+                <div id="interim-player-opponent" class="interim-preview"></div>
+                <input type="text" id="player-opponent" class="text-input" placeholder="例：〇〇FC、紅白戦 など（手でも直せます）" />
+              </div>
+            </div>
+
+            <!-- Step 2: Goal / Catchphrase -->
+            <div class="player-step" data-step="2" hidden>
+              <div class="ai-prompt-box">
+                <div class="ai-avatar" aria-hidden="true">🤖</div>
+                <div>
+                  <p class="ai-question">今日の目標や、試合前の「合言葉」はなんだった？</p>
+                  <p class="ai-sub">コーチと決めたことや、自分が意識したことを話してみよう！</p>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="player-goal">🔥 今日の目標・試合前の合言葉</label>
+                <button type="button" id="mic-player-goal" class="voice-btn" data-target="player-goal">
+                  🎤 声で目標・合言葉を話す
+                </button>
+                <div id="interim-player-goal" class="interim-preview"></div>
+                <textarea id="player-goal" class="text-area" placeholder="例：受ける前に首を2回ふる！切り替えゼロ秒！"></textarea>
+              </div>
+            </div>
+
+            <!-- Step 3: 6 O/X Checks -->
+            <div class="player-step" data-step="3" hidden>
+              <div class="ai-prompt-box">
+                <div class="ai-avatar" aria-hidden="true">🤖</div>
+                <div>
+                  <p class="ai-question">6つのチェック！できたことは「○」、もっとがんばりたいことはタップして「×」にしよう。</p>
+                  <p class="ai-sub">タップするたびに ○ と × が切り替わるよ！</p>
+                </div>
+              </div>
+
+              <div id="player-ox-container" class="ox-grid" role="group" aria-label="個人とチームの○×チェック項目">
+                <!-- Populated / interactive buttons -->
+              </div>
+            </div>
+
+            <!-- Step 4: Best Play -->
+            <div class="player-step" data-step="4" hidden>
+              <div class="ai-prompt-box">
+                <div class="ai-avatar" aria-hidden="true">🤖</div>
+                <div>
+                  <p class="ai-question">今日、一番うまくいったプレーを教えて！</p>
+                  <p class="ai-sub">どんな場面で、どんな工夫ができたかな？</p>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="player-best-play">✨ 一番うまくいったプレー</label>
+                <button type="button" id="mic-player-best-play" class="voice-btn" data-target="player-best-play">
+                  🎤 声でうまくいったプレーを話す
+                </button>
+                <div id="interim-player-best-play" class="interim-preview"></div>
+                <textarea id="player-best-play" class="text-area" placeholder="例：後半に顔を上げて逆サイドの味方へスルーパスを出せた！"></textarea>
+              </div>
+            </div>
+
+            <!-- Step 5: Next Practice -->
+            <div class="player-step" data-step="5" hidden>
+              <div class="ai-prompt-box">
+                <div class="ai-avatar" aria-hidden="true">🤖</div>
+                <div>
+                  <p class="ai-question">さいごの質問！次の練習でやること（必要な練習）はなにかな？</p>
+                  <p class="ai-sub">ここで書いたことが「試合前30秒チェック」にも出るよ！</p>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="player-next-practice">🎯 次の練習でやること（必要な練習）</label>
+                <button type="button" id="mic-player-next-practice" class="voice-btn" data-target="player-next-practice">
+                  🎤 声で次の練習テーマを話す
+                </button>
+                <div id="interim-player-next-practice" class="interim-preview"></div>
+                <textarea id="player-next-practice" class="text-area" placeholder="例：ファーストタッチを前に置いてすぐパスを出せるように練習する"></textarea>
+              </div>
+            </div>
+
+            <!-- Step 6: Review & Save -->
+            <div class="player-step" data-step="6" hidden>
+              <div class="ai-prompt-box">
+                <div class="ai-avatar" aria-hidden="true">🙌</div>
+                <div>
+                  <p class="ai-question">バッチリ振り返れたね！内容を確認して「記録する」を押そう。</p>
+                  <p class="ai-sub">直したいところがあれば「もどる」でいつでも直せるよ。</p>
+                </div>
+              </div>
+
+              <div id="player-review-summary" class="check30-block" style="margin-bottom: 12px;"></div>
+
+              <button type="button" id="btn-save-player" class="btn btn-primary btn-full">
+                💾 選手ノートを記録する
+              </button>
+            </div>
+
+            <!-- Wizard Prev / Next Navigation -->
+            <div class="step-nav">
+              <button type="button" id="btn-player-prev" class="btn btn-secondary" hidden>
+                ← もどる
+              </button>
+              <button type="button" id="btn-player-next" class="btn btn-primary">
+                つぎへ →
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ② COACH MODE (Monologue Auto-Sort) -->
+        <div id="panel-mode-coach" class="mode-panel" hidden>
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">② コーチモード</h2>
+              <span class="mode-tag tag-coach">ひとりごと自動仕分け</span>
+            </div>
+
+            <div class="field-group" style="display: grid; grid-template-columns: 1fr 1.2fr; gap: 8px;">
+              <div>
+                <label class="field-label" for="coach-date">📅 日付</label>
+                <input type="date" id="coach-date" class="text-input" />
+              </div>
+              <div>
+                <label class="field-label" for="coach-target">🏟️ 対戦相手・対象</label>
+                <input type="text" id="coach-target" class="text-input" placeholder="例：U-11 vs 〇〇SC" />
+              </div>
+            </div>
+
+            <div class="field-group">
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+                <label class="field-label" for="coach-raw-monologue" style="margin-bottom: 0;">🗣️ 帰り道のひとりごとメモ（順番自由）</label>
+                <button type="button" id="btn-coach-sample" class="btn btn-outline btn-sm">例文を入れる</button>
+              </div>
+              <span class="field-hint">試合の流れ・結果・原因・選手の様子・次の練習などを気にせず一気に吹き込んでください。</span>
+
+              <button type="button" id="mic-coach-monologue" class="voice-btn" data-target="coach-raw-monologue">
+                🎤 音声で一気に吹き込む
+              </button>
+              <div id="interim-coach-raw-monologue" class="interim-preview"></div>
+              <textarea id="coach-raw-monologue" class="text-area is-large" placeholder="例：前半は風下で押し込まれた。開始5分に左サイドを崩されて失点し1対2で敗戦。きっかけは奪われた瞬間の切り替えが遅れてボランチ脇が空いたこと。奪われた後5秒の囲い込みを徹底したい。タロウくんは背後への抜け出しが素晴らしかった。ハルトは受ける前の首振りが課題。次回の練習テーマは攻守の切り替えとサポート角度に取り組む。"></textarea>
+            </div>
+
+            <button type="button" id="btn-coach-organize" class="btn btn-coach btn-full">
+              ✨ 6つの枠に整理する
+            </button>
+          </div>
+
+          <!-- Organized 6 Boxes Preview & Edit -->
+          <div id="coach-organized-card" class="card">
+            <div class="card-header">
+              <h3 class="card-title">📋 整理プレビュー（手修正・声追記OK）</h3>
+              <button type="button" id="btn-toggle-sentence-mover" class="btn btn-outline btn-sm" hidden>
+                文の移動 ▾
+              </button>
+            </div>
+
+            <!-- One-tap Sentence Reassignment Panel -->
+            <div id="coach-sentence-mover" class="sentence-mover" hidden>
+              <p class="field-hint" style="margin-top: 0; font-weight: 700;">
+                💡 違う枠に入った文があれば、プルダウンでワンタップ移動できます：
+              </p>
+              <div id="coach-sentence-chips"></div>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="coach-fact">① 事実（起きた展開・状況）</label>
+              <button type="button" id="mic-coach-fact" class="voice-btn is-compact" data-target="coach-fact">🎤 事実を声で追記</button>
+              <div id="interim-coach-fact" class="interim-preview"></div>
+              <textarea id="coach-fact" class="text-area" placeholder="試合状況や客観的な事実"></textarea>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="coach-result">② 結果（スコア・得失点・成否）</label>
+              <button type="button" id="mic-coach-result" class="voice-btn is-compact" data-target="coach-result">🎤 結果を声で追記</button>
+              <div id="interim-coach-result" class="interim-preview"></div>
+              <textarea id="coach-result" class="text-area" style="min-height: 74px;" placeholder="スコアやプレーの結果"></textarea>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="coach-trigger">③ その結果のきっかけ（原因・ターニングポイント）</label>
+              <button type="button" id="mic-coach-trigger" class="voice-btn is-compact" data-target="coach-trigger">🎤 きっかけを声で追記</button>
+              <div id="interim-coach-trigger" class="interim-preview"></div>
+              <textarea id="coach-trigger" class="text-area" placeholder="なぜその結果になったのか（きっかけ）"></textarea>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="coach-learning">④ 学習（次への活かし方）</label>
+              <button type="button" id="mic-coach-learning" class="voice-btn is-compact" data-target="coach-learning">🎤 学習を声で追記</button>
+              <div id="interim-coach-learning" class="interim-preview"></div>
+              <textarea id="coach-learning" class="text-area" placeholder="次へどう活かすか・指導上の気づき"></textarea>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="coach-players">⑤ 選手ごとの良い点・課題メモ</label>
+              <button type="button" id="mic-coach-players" class="voice-btn is-compact" data-target="coach-players">🎤 選手メモを声で追記</button>
+              <div id="interim-coach-players" class="interim-preview"></div>
+              <textarea id="coach-players" class="text-area" placeholder="〇〇くん：良い点／課題 など"></textarea>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="coach-next-theme">⑥ 次回の練習テーマ</label>
+              <button type="button" id="mic-coach-next-theme" class="voice-btn is-compact" data-target="coach-next-theme">🎤 練習テーマを声で追記</button>
+              <div id="interim-coach-next-theme" class="interim-preview"></div>
+              <textarea id="coach-next-theme" class="text-area" style="min-height: 74px;" placeholder="次のトレーニングで取り組むテーマ"></textarea>
+            </div>
+
+            <button type="button" id="btn-save-coach" class="btn btn-primary btn-full" style="margin-top: 8px;">
+              💾 コーチノートを記録する
+            </button>
+          </div>
+        </div>
+
+        <!-- ③ SELF MODE (Experiment & Sensation Log) -->
+        <div id="panel-mode-self" class="mode-panel" hidden>
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">③ 自分モード</h2>
+              <span class="mode-tag tag-self">実験・体感ログ</span>
+            </div>
+
+            <div class="field-group" style="display: grid; grid-template-columns: 1fr 1.2fr; gap: 8px;">
+              <div>
+                <label class="field-label" for="self-date">📅 日付</label>
+                <input type="date" id="self-date" class="text-input" />
+              </div>
+              <div>
+                <label class="field-label" for="self-scene">⚡ 場面・テーマ</label>
+                <input type="text" id="self-scene" class="text-input" placeholder="例：トラップ・ターン" />
+              </div>
+            </div>
+
+            <!-- Optional One-Shot Voice Split for Self Mode -->
+            <div class="field-group" style="background: var(--bg-subtle); padding: 12px; border-radius: var(--radius-md);">
+              <label class="field-label" for="self-quick-voice">🎙️ プレー直後のまとめ吹き込み（任意）</label>
+              <span class="field-hint">一気に話して「3項目へ振り分け」を押すか、下の3枠へ直接吹き込めます。</span>
+              <button type="button" id="mic-self-quick" class="voice-btn" data-target="self-quick-voice">
+                🎤 感覚をまとめて吹き込む
+              </button>
+              <div id="interim-self-quick-voice" class="interim-preview"></div>
+              <textarea id="self-quick-voice" class="text-area" style="min-height: 76px;" placeholder="例：今日は背中で相手を感じながら半身で受けることを試した。手応えとして前を向くスピードが上がった。次回は逆足でのファーストタッチを実験する。"></textarea>
+              <button type="button" id="btn-self-organize" class="btn btn-outline btn-sm btn-full" style="margin-top: 8px;">
+                ↓ 下の3項目へ自動振り分け
+              </button>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="self-tried">① 試したこと（仮説・身体操作・ポジショニング）</label>
+              <button type="button" id="mic-self-tried" class="voice-btn is-compact" data-target="self-tried">
+                🎤 「試したこと」を音声入力
+              </button>
+              <div id="interim-self-tried" class="interim-preview"></div>
+              <textarea id="self-tried" class="text-area" placeholder="どんな身体の使い方・立ち位置・ボールタッチを試したか"></textarea>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="self-feeling">② 手応え・結果</label>
+              <button type="button" id="mic-self-feeling" class="voice-btn is-compact" data-target="self-feeling">
+                🎤 「手応え・結果」を音声入力
+              </button>
+              <div id="interim-self-feeling" class="interim-preview"></div>
+              <textarea id="self-feeling" class="text-area" placeholder="実際の感覚・うまくいった点・違和感など"></textarea>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="self-next-exp">③ 次回の実験テーマ</label>
+              <button type="button" id="mic-self-next-exp" class="voice-btn is-compact" data-target="self-next-exp">
+                🎤 「次回の実験テーマ」を音声入力
+              </button>
+              <div id="interim-self-next-exp" class="interim-preview"></div>
+              <textarea id="self-next-exp" class="text-area" placeholder="次のプレーで試したい仮説・テーマ"></textarea>
+            </div>
+
+            <button type="button" id="btn-save-self" class="btn btn-primary btn-full" style="margin-top: 8px;">
+              💾 自分ログを記録する
+            </button>
+          </div>
+        </div>
+
+        <!-- Post-Save Instant Action Banner -->
+        <div id="post-save-banner" class="card" hidden style="border: 2px solid var(--brand-primary); background: var(--brand-primary-soft);">
+          <p style="margin: 0 0 10px; font-weight: 900; font-size: 0.98rem;" id="post-save-msg">
+            ✅ 記録を保存しました！
+          </p>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" id="btn-post-save-print" class="btn btn-primary btn-sm" style="flex: 1;">
+              🖨️ 白黒印刷 / PDF出力
+            </button>
+            <button type="button" id="btn-post-save-check30" class="btn btn-outline btn-sm" style="flex: 1;">
+              ⚡ 30秒チェックを見る
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 2: PRE-MATCH 30-SECOND CHECK
+           ================================================================ -->
+      <section id="view-check30" class="view-panel" aria-label="試合前30秒チェック画面">
+        <div class="card" style="background: var(--text-main); color: #ffffff; padding: 14px 16px;">
+          <h2 style="margin: 0; font-size: 1.08rem; font-weight: 900;">⚡ 試合前30秒チェック</h2>
+          <p style="margin: 4px 0 0; font-size: 0.8rem; opacity: 0.86;">
+            ピッチに入る前、各モードの「直近の合言葉」と「課題テーマ」だけを一目で確認！
+          </p>
+        </div>
+
+        <div id="check30-content"></div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 3: HISTORY & MONOCHROME PRINT (A4 / A6)
+           ================================================================ -->
+      <section id="view-history" class="view-panel" aria-label="履歴と白黒印刷・PDF出力">
+        <!-- Print Controller (Hidden when printing) -->
+        <div class="print-toolbar no-print">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+            <h2 style="margin: 0; font-size: 1rem; font-weight: 900;">🖨️ 白黒印刷・PDF出力（完全モノクロ）</h2>
+          </div>
+          <p style="margin: 4px 0 8px; font-size: 0.78rem; opacity: 0.88;">
+            白背景・黒文字のみで出力します。A6（4分割）では下の履歴から最大4件チェックしてA4用紙1枚にまとめ印刷できます。
+          </p>
+
+          <div class="layout-toggle-group" role="group" aria-label="印刷サイズ切替">
+            <button type="button" id="btn-layout-a4" class="layout-toggle-btn is-active">
+              📄 A4サイズ（1枚全面）
+            </button>
+            <button type="button" id="btn-layout-a6" class="layout-toggle-btn">
+              ✂️ A6サイズ（A4を4分割）
+            </button>
+          </div>
+
+          <div style="display: flex; gap: 8px;">
+            <button type="button" id="btn-exec-print" class="btn btn-full" style="background: #ffd43b; color: #000000; min-height: 48px;">
+              🖨️ このレイアウトで印刷 / PDF保存
+            </button>
+          </div>
+        </div>
+
+        <!-- Pure Monochrome Print Sheet (Visible on Screen as Preview AND Printed on Paper) -->
+        <div id="print-sheet-container" class="print-preview-wrapper" aria-label="印刷プレビュー">
+          <!-- Dynamically rendered A4 or A6 2x2 monochrome layout -->
+        </div>
+
+        <!-- Saved Notes History List (Hidden when printing) -->
+        <div class="no-print">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin: 16px 2px 8px;">
+            <h3 style="margin: 0; font-size: 0.98rem; font-weight: 900;">📚 保存された記録一覧</h3>
+            <button type="button" id="btn-retry-unsynced" class="btn btn-outline btn-sm" hidden>
+              🔄 未送信をシートへ送る
+            </button>
+          </div>
+
+          <div class="filter-pills" role="tablist" aria-label="履歴フィルター">
+            <button type="button" class="filter-pill is-active" data-filter="all">すべて</button>
+            <button type="button" class="filter-pill" data-filter="player">① 選手</button>
+            <button type="button" class="filter-pill" data-filter="coach">② コーチ</button>
+            <button type="button" class="filter-pill" data-filter="self">③ 自分</button>
+          </div>
+
+          <div id="history-list-container"></div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 4: SETTINGS & GOOGLE SHEETS (GAS) INTEGRATION
+           ================================================================ -->
+      <section id="view-settings" class="view-panel" aria-label="設定とスプレッドシート連携">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">🔗 Googleスプレッドシート連携</h2>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="input-gas-url">GAS WebアプリURL（貼るだけで連携完了）</label>
+            <span class="field-hint">
+              デプロイして発行された <code>https://script.google.com/macros/s/.../exec</code> のURLを貼り付けてください。未設定でもこのスマホ内に自動保存されます。
+            </span>
+            <input type="url" id="input-gas-url" class="text-input" placeholder="https://script.google.com/macros/s/XXXX/exec" />
+          </div>
+
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" id="btn-save-gas-url" class="btn btn-primary" style="flex: 1;">
+              💾 URLを保存する
+            </button>
+            <button type="button" id="btn-test-gas-url" class="btn btn-secondary" style="flex: 1;">
+              📡 接続テスト
+            </button>
+          </div>
+
+          <p id="gas-test-result" class="field-hint" style="margin-top: 10px; font-weight: 700;"></p>
+        </div>
+
+        <!-- Ready-to-copy GAS Code & Smartphone Guide right inside the app -->
+        <div class="card">
+          <h3 class="card-title" style="margin-bottom: 8px;">📱 スマホだけでできる連携手順（3分）</h3>
+          <ol style="padding-left: 20px; margin: 0 0 12px; font-size: 0.85rem; color: var(--text-main); line-height: 1.65;">
+            <li>作成済みのGoogleスプレッドシート「<strong>3モード切替型・音声サッカーノート</strong>」をスマホのブラウザ（Safari / Chrome）で開きます（※スプレッドシートアプリが開く場合は長押し→「新しいタブで開く」）。</li>
+            <li>ブラウザのメニューから<strong>「PC版サイトを表示（デスクトップ用Webサイトを表示）」</strong>に切り替えます。</li>
+            <li>上部メニューの<strong>「拡張機能」＞「Apps Script」</strong>をタップします。</li>
+            <li>最初から書いてある短いコードを消し、下の<strong>「GASコードをコピー」</strong>ボタンでコピーしたコードを貼り付けて保存（💾アイコン）します。</li>
+            <li>右上の<strong>「デプロイ」＞「新しいデプロイ」</strong>を選び、種類の選択（⚙️）で<strong>「ウェブアプリ」</strong>を選びます。</li>
+            <li>アクセスできるユーザーを<strong>「全員」</strong>にして「デプロイ」を押し、アクセスを承認します。</li>
+            <li>表示された<strong>ウェブアプリのURL（.../exec）</strong>をコピーして、上の欄に貼り付ければ完了です！</li>
+          </ol>
+
+          <button type="button" id="btn-copy-gas-code" class="btn btn-outline btn-full btn-sm">
+            📋 GASコードをワンタップでコピー
+          </button>
+          <pre id="gas-code-display" class="code-box" aria-label="GASコード"></pre>
+        </div>
+
+        <!-- Backup & Standalone Download -->
+        <div class="card">
+          <h3 class="card-title" style="margin-bottom: 8px;">🗂️ データ管理・バックアップ</h3>
+          <p class="field-hint">このブラウザ内（LocalStorage）に保存されている記録をJSON形式で書き出したり、デモ用のサンプル記録を追加して印刷や30秒チェックを試せます。</p>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" id="btn-insert-demo-data" class="btn btn-outline btn-sm" style="flex: 1;">
+              ✨ お試しサンプル記録を追加
+            </button>
+            <button type="button" id="btn-export-json" class="btn btn-outline btn-sm" style="flex: 1;">
+              ⬇️ JSONバックアップ保存
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Toast Feedback -->
+    <div id="toast-banner" class="toast-banner" role="status" aria-live="polite"></div>
+
+    <!-- Bottom Thumb Navigation -->
+    <nav class="bottom-nav no-print" aria-label="メインナビゲーション">
+      <div class="bottom-nav-inner">
+        <button type="button" id="nav-btn-record" class="nav-tab-btn is-active" data-view="record">
+          <span class="nav-tab-icon" aria-hidden="true">🎙️</span>
+          <span class="nav-tab-label">記録する</span>
+        </button>
+        <button type="button" id="nav-btn-check30" class="nav-tab-btn" data-view="check30">
+          <span class="nav-tab-icon" aria-hidden="true">⚡</span>
+          <span class="nav-tab-label">30秒チェック</span>
+        </button>
+        <button type="button" id="nav-btn-history" class="nav-tab-btn" data-view="history">
+          <span class="nav-tab-icon" aria-hidden="true">🖨️</span>
+          <span class="nav-tab-label">履歴・印刷</span>
+        </button>
+        <button type="button" id="nav-btn-settings" class="nav-tab-btn" data-view="settings">
+          <span class="nav-tab-icon" aria-hidden="true">⚙️</span>
+          <span class="nav-tab-label">設定・連携</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <script>
+/* ==========================================================================
+   3モード切替型・音声サッカーノート — Application Logic (app.js)
+   ========================================================================== */
+
+(function () {
+  'use strict';
+
+  const STORAGE_KEYS = {
+    NOTES: 'vsn_notes_v1',
+    GAS_URL: 'vsn_gas_url_v1',
+    DRAFTS: 'vsn_drafts_v1'
+  };
+
+  const PLAYER_CHECK_ITEMS = [
+    { key: 'lookFar', label: '遠くを見る' },
+    { key: 'ballSpot', label: 'ボールの置き所' },
+    { key: 'fineTouch', label: '細かいタッチ' },
+    { key: 'switch5s', label: '5秒以内の切り替え' },
+    { key: 'offTheBall', label: 'オフザボールの動き' },
+    { key: 'defPosition', label: '守備のポジショニング' }
+  ];
+
+  const COACH_CATEGORIES = [
+    { key: 'fact', label: '① 事実', inputId: 'coach-fact' },
+    { key: 'result', label: '② 結果', inputId: 'coach-result' },
+    { key: 'trigger', label: '③ その結果のきっかけ', inputId: 'coach-trigger' },
+    { key: 'learning', label: '④ 学習（次への活かし方）', inputId: 'coach-learning' },
+    { key: 'playerNotes', label: '⑤ 選手ごとの良い点・課題', inputId: 'coach-players' },
+    { key: 'nextTheme', label: '⑥ 次回の練習テーマ', inputId: 'coach-next-theme' }
+  ];
+
+  const GAS_CODE_TEMPLATE = `// 3モード切替型・音声サッカーノート GAS連携コード
+const DEFAULT_SPREADSHEET_ID = '1Nqslk6uKQ9dXgAIc0OoiNSWesiEplQpHdPUp1_G3Bes';
+
+const SHEET_SCHEMAS = {
+  player: {
+    name: '選手',
+    headers: ['記録日時','日付','対戦相手','今日の目標・試合前の合言葉','遠くを見る','ボールの置き所','細かいタッチ','5秒以内の切り替え','オフザボールの動き','守備のポジショニング','一番うまくいったプレー','次の練習でやること（必要な練習）']
+  },
+  coach: {
+    name: 'コーチ',
+    headers: ['記録日時','日付','対戦相手・対象メモ','事実','結果','その結果のきっかけ','学習（次への活かし方）','選手ごとの良い点・課題メモ','次回の練習テーマ','音声メモ原文']
+  },
+  self: {
+    name: '自分',
+    headers: ['記録日時','日付','場面・テーマメモ','試したこと（仮説・身体操作・ポジショニング）','手応え・結果','次回の実験テーマ']
+  }
+};
+
+function doGet() {
+  const ss = getTargetSpreadsheet_();
+  ensureAllSheets_(ss);
+  return createJsonOutput_({ ok: true, message: '音声サッカーノート GAS連携OK', spreadsheetTitle: ss.getName() });
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const payload = JSON.parse(e.postData.contents);
+    if (payload.action === 'ping') {
+      const ss = getTargetSpreadsheet_();
+      ensureAllSheets_(ss);
+      return createJsonOutput_({ ok: true, message: '接続テスト成功！', spreadsheetTitle: ss.getName() });
+    }
+    const schema = SHEET_SCHEMAS[payload.mode];
+    if (!schema) return createJsonOutput_({ ok: false, error: '不明なモード: ' + payload.mode });
+    const ss = getTargetSpreadsheet_();
+    const sheet = getOrCreateSheet_(ss, schema.name, schema.headers);
+    const nowStr = Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy/MM/dd HH:mm:ss');
+    sheet.appendRow(buildRow_(payload.mode, payload, nowStr));
+    return createJsonOutput_({ ok: true, sheet: schema.name, rowNumber: sheet.getLastRow() });
+  } catch (err) {
+    return createJsonOutput_({ ok: false, error: String(err) });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function buildRow_(mode, p, nowStr) {
+  const t = p.createdAtFormatted || nowStr;
+  if (mode === 'player') {
+    const c = p.checks || {};
+    return [t, p.date||'', p.opponent||'', p.goalWord||'', c.lookFar||'○', c.ballSpot||'○', c.fineTouch||'○', c.switch5s||'○', c.offTheBall||'○', c.defPosition||'○', p.bestPlay||'', p.nextPractice||''];
+  }
+  if (mode === 'coach') {
+    return [t, p.date||'', p.targetMemo||'', p.fact||'', p.result||'', p.trigger||'', p.learning||'', p.playerNotes||'', p.nextTheme||'', p.rawMonologue||''];
+  }
+  return [t, p.date||'', p.sceneMemo||'', p.tried||'', p.feelingResult||'', p.nextExperiment||''];
+}
+
+function getTargetSpreadsheet_() {
+  return SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.openById(DEFAULT_SPREADSHEET_ID);
+}
+
+function ensureAllSheets_(ss) {
+  Object.keys(SHEET_SCHEMAS).forEach(function(k) { getOrCreateSheet_(ss, SHEET_SCHEMAS[k].name, SHEET_SCHEMAS[k].headers); });
+}
+
+function getOrCreateSheet_(ss, name, headers) {
+  var sheet = ss.getSheetByName(name) || ss.insertSheet(name);
+  if (sheet.getLastRow() === 0) { sheet.appendRow(headers); sheet.setFrozenRows(1); }
+  return sheet;
+}
+
+function createJsonOutput_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}`;
+
+  // Application State
+  const state = {
+    activeView: 'record',
+    activeMode: 'player',
+    playerStep: 1,
+    playerChecks: {
+      lookFar: '○',
+      ballSpot: '○',
+      fineTouch: '○',
+      switch5s: '○',
+      offTheBall: '○',
+      defPosition: '○'
+    },
+    coachSentences: [],
+    historyFilter: 'all',
+    printLayout: 'a4', // 'a4' | 'a6'
+    selectedPrintIds: [],
+    notes: [],
+    gasUrl: ''
+  };
+
+  // Web Speech API Controller
+  let recognition = null;
+  let activeMicBtn = null;
+  let activeTargetId = null;
+
+  function getTodayISO() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function formatNowJP() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    return `${y}/${m}/${day} ${hh}:${mm}`;
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast-banner');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('is-shown');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      el.classList.remove('is-shown');
+    }, 3000);
+  }
+
+  // =========================================================================
+  // LocalStorage Persistence
+  // =========================================================================
+  function loadStateFromStorage() {
+    try {
+      const rawNotes = localStorage.getItem(STORAGE_KEYS.NOTES);
+      state.notes = rawNotes ? JSON.parse(rawNotes) : [];
+    } catch (_) {
+      state.notes = [];
+    }
+    try {
+      state.gasUrl = localStorage.getItem(STORAGE_KEYS.GAS_URL) || '';
+    } catch (_) {
+      state.gasUrl = '';
+    }
+    if (state.notes.length > 0 && state.selectedPrintIds.length === 0) {
+      state.selectedPrintIds = [state.notes[0].id];
+    }
+  }
+
+  function saveNotesToStorage() {
+    try {
+      localStorage.setItem(STORAGE_KEYS.NOTES, JSON.stringify(state.notes));
+    } catch (_) {
+      showToast('⚠️ ブラウザ保存容量を確認してください');
+    }
+  }
+
+  function saveDrafts() {
+    try {
+      const draft = {
+        playerOpponent: val('player-opponent'),
+        playerGoal: val('player-goal'),
+        playerBestPlay: val('player-best-play'),
+        playerNextPractice: val('player-next-practice'),
+        playerChecks: state.playerChecks,
+        coachTarget: val('coach-target'),
+        coachRaw: val('coach-raw-monologue'),
+        coachFact: val('coach-fact'),
+        coachResult: val('coach-result'),
+        coachTrigger: val('coach-trigger'),
+        coachLearning: val('coach-learning'),
+        coachPlayers: val('coach-players'),
+        coachNextTheme: val('coach-next-theme'),
+        selfScene: val('self-scene'),
+        selfQuick: val('self-quick-voice'),
+        selfTried: val('self-tried'),
+        selfFeeling: val('self-feeling'),
+        selfNextExp: val('self-next-exp')
+      };
+      localStorage.setItem(STORAGE_KEYS.DRAFTS, JSON.stringify(draft));
+    } catch (_) {}
+  }
+
+  function restoreDrafts() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.DRAFTS);
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      setVal('player-opponent', d.playerOpponent || '');
+      setVal('player-goal', d.playerGoal || '');
+      setVal('player-best-play', d.playerBestPlay || '');
+      setVal('player-next-practice', d.playerNextPractice || '');
+      if (d.playerChecks) {
+        state.playerChecks = Object.assign(state.playerChecks, d.playerChecks);
+      }
+      setVal('coach-target', d.coachTarget || '');
+      setVal('coach-raw-monologue', d.coachRaw || '');
+      setVal('coach-fact', d.coachFact || '');
+      setVal('coach-result', d.coachResult || '');
+      setVal('coach-trigger', d.coachTrigger || '');
+      setVal('coach-learning', d.coachLearning || '');
+      setVal('coach-players', d.coachPlayers || '');
+      setVal('coach-next-theme', d.coachNextTheme || '');
+      setVal('self-scene', d.selfScene || '');
+      setVal('self-quick-voice', d.selfQuick || '');
+      setVal('self-tried', d.selfTried || '');
+      setVal('self-feeling', d.selfFeeling || '');
+      setVal('self-next-exp', d.selfNextExp || '');
+    } catch (_) {}
+  }
+
+  function val(id) {
+    const el = document.getElementById(id);
+    return el ? el.value.trim() : '';
+  }
+
+  function setVal(id, v) {
+    const el = document.getElementById(id);
+    if (el) el.value = v;
+  }
+
+  // =========================================================================
+  // Web Speech API (Voice Input)
+  // =========================================================================
+  function stopActiveRecognition() {
+    if (recognition) {
+      try {
+        recognition.onend = null;
+        recognition.stop();
+      } catch (_) {}
+      recognition = null;
+    }
+    if (activeMicBtn) {
+      activeMicBtn.classList.remove('is-recording');
+      if (activeMicBtn.dataset.origLabel) {
+        activeMicBtn.textContent = activeMicBtn.dataset.origLabel;
+      }
+    }
+    if (activeTargetId) {
+      const interimEl = document.getElementById('interim-' + activeTargetId);
+      if (interimEl) {
+        interimEl.textContent = '';
+        interimEl.classList.remove('is-visible');
+      }
+    }
+    activeMicBtn = null;
+    activeTargetId = null;
+  }
+
+  function toggleVoiceInput(btn) {
+    const targetId = btn.dataset.target;
+    const targetInput = document.getElementById(targetId);
+    if (!targetInput) return;
+
+    // Stop if tapping the currently recording button
+    if (activeMicBtn === btn) {
+      stopActiveRecognition();
+      showToast('音声入力を止めました（手で微修正できます）');
+      targetInput.focus();
+      return;
+    }
+
+    stopActiveRecognition();
+
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      showToast('このブラウザは音声ボタン非対応のため、キーボードの🎤マイクをご利用ください');
+      targetInput.focus();
+      return;
+    }
+
+    try {
+      const rec = new SpeechRec();
+      rec.lang = 'ja-JP';
+      rec.interimResults = true;
+      rec.continuous = targetInput.tagName === 'TEXTAREA';
+
+      if (!btn.dataset.origLabel) {
+        btn.dataset.origLabel = btn.textContent.trim();
+      }
+      btn.classList.add('is-recording');
+      btn.textContent = '⏹️ 録音中… タップで完了';
+
+      activeMicBtn = btn;
+      activeTargetId = targetId;
+      recognition = rec;
+
+      const interimEl = document.getElementById('interim-' + targetId);
+
+      rec.onresult = function (event) {
+        let finalChunk = '';
+        let interimChunk = '';
+
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            finalChunk += transcript;
+          } else {
+            interimChunk += transcript;
+          }
+        }
+
+        if (interimEl) {
+          if (interimChunk) {
+            interimEl.textContent = '聞き取り中：' + interimChunk;
+            interimEl.classList.add('is-visible');
+          } else {
+            interimEl.textContent = '';
+            interimEl.classList.remove('is-visible');
+          }
+        }
+
+        if (finalChunk) {
+          const cleaned = finalChunk.trim();
+          if (cleaned) {
+            const existing = targetInput.value.trim();
+            if (targetInput.tagName === 'INPUT') {
+              targetInput.value = existing ? existing + ' ' + cleaned : cleaned;
+            } else {
+              const sep = !existing
+                ? ''
+                : /[。！？\n]$/.test(existing)
+                ? ''
+                : '。';
+              targetInput.value = existing + sep + cleaned + (/[。！？]$/.test(cleaned) ? '' : '。');
+            }
+            saveDrafts();
+          }
+        }
+      };
+
+      rec.onerror = function (ev) {
+        stopActiveRecognition();
+        if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+          showToast('マイク許可が必要です（専用URLで開くかキーボードの🎤をお使いください）');
+        } else if (ev.error !== 'aborted' && ev.error !== 'no-speech') {
+          showToast('音声認識エラー（' + ev.error + '）キーボードの🎤も使えます');
+        }
+      };
+
+      rec.onend = function () {
+        stopActiveRecognition();
+      };
+
+      rec.start();
+    } catch (_) {
+      stopActiveRecognition();
+      showToast('音声入力を開始できませんでした。スマホキーボードの🎤をお使いください');
+      targetInput.focus();
+    }
+  }
+
+  // =========================================================================
+  // Navigation & Mode Switching
+  // =========================================================================
+  function switchView(viewName) {
+    stopActiveRecognition();
+    state.activeView = viewName;
+
+    document.querySelectorAll('.view-panel').forEach((panel) => {
+      panel.classList.toggle('is-active', panel.id === 'view-' + viewName);
+    });
+
+    document.querySelectorAll('.nav-tab-btn').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.view === viewName);
+    });
+
+    const topBar = document.getElementById('btn-top-check30');
+    if (topBar) {
+      topBar.style.display = viewName === 'check30' ? 'none' : 'flex';
+    }
+
+    if (viewName === 'check30') {
+      renderCheck30View();
+    } else if (viewName === 'history') {
+      renderHistoryAndPrintView();
+    } else if (viewName === 'settings') {
+      renderSettingsStatus();
+    }
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function switchMode(mode) {
+    stopActiveRecognition();
+    state.activeMode = mode;
+
+    document.querySelectorAll('.mode-btn').forEach((btn) => {
+      const selected = btn.dataset.mode === mode;
+      btn.classList.toggle('is-selected', selected);
+      btn.setAttribute('aria-selected', selected ? 'true' : 'false');
+    });
+
+    document.getElementById('panel-mode-player').hidden = mode !== 'player';
+    document.getElementById('panel-mode-coach').hidden = mode !== 'coach';
+    document.getElementById('panel-mode-self').hidden = mode !== 'self';
+    document.getElementById('post-save-banner').hidden = true;
+  }
+
+  // =========================================================================
+  // ① Player Mode Wizard & O/X Check Items
+  // =========================================================================
+  function renderPlayerOXButtons() {
+    const container = document.getElementById('player-ox-container');
+    if (!container) return;
+
+    container.innerHTML = PLAYER_CHECK_ITEMS.map((item) => {
+      const mark = state.playerChecks[item.key] === '×' ? '×' : '○';
+      const cls = mark === '○' ? 'is-maru' : 'is-batsu';
+      return `
+        <button type="button" class="ox-item-btn ${cls}" data-check-key="${item.key}" aria-pressed="${mark === '○'}">
+          <span class="ox-item-label">${escapeHtml(item.label)}</span>
+          <span class="ox-mark">${mark}</span>
+        </button>
+      `;
+    }).join('');
+
+    container.querySelectorAll('.ox-item-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.checkKey;
+        state.playerChecks[key] = state.playerChecks[key] === '○' ? '×' : '○';
+        saveDrafts();
+        renderPlayerOXButtons();
+      });
+    });
+  }
+
+  function setPlayerStep(step) {
+    stopActiveRecognition();
+    state.playerStep = Math.max(1, Math.min(6, step));
+
+    document.querySelectorAll('.player-step').forEach((el) => {
+      el.hidden = Number(el.dataset.step) !== state.playerStep;
+    });
+
+    const indicator = document.getElementById('player-step-indicator');
+    if (indicator) {
+      indicator.textContent = state.playerStep === 6
+        ? '確認して記録'
+        : `ステップ ${state.playerStep} / 5`;
+    }
+
+    const dots = document.querySelectorAll('#player-step-dots .step-dot');
+    dots.forEach((dot, idx) => {
+      const s = idx + 1;
+      dot.classList.toggle('is-done', s < state.playerStep);
+      dot.classList.toggle('is-current', s === state.playerStep);
+    });
+
+    const prevBtn = document.getElementById('btn-player-prev');
+    const nextBtn = document.getElementById('btn-player-next');
+    prevBtn.hidden = state.playerStep === 1;
+    nextBtn.hidden = state.playerStep === 6;
+
+    if (state.playerStep === 6) {
+      renderPlayerReviewSummary();
+    }
+  }
+
+  function renderPlayerReviewSummary() {
+    const box = document.getElementById('player-review-summary');
+    if (!box) return;
+
+    const oxSummary = PLAYER_CHECK_ITEMS.map((item) => {
+      return `${item.label}：${state.playerChecks[item.key] || '○'}`;
+    }).join(' ／ ');
+
+    box.innerHTML = `
+      <div style="font-size:0.88rem; line-height:1.65;">
+        <div><strong>📅 日付：</strong>${escapeHtml(val('player-date') || getTodayISO())}</div>
+        <div><strong>🆚 対戦相手：</strong>${escapeHtml(val('player-opponent') || '（未入力）')}</div>
+        <div><strong>🔥 目標・合言葉：</strong>${escapeHtml(val('player-goal') || '（未入力）')}</div>
+        <div style="margin:6px 0;"><strong>✅ ○×チェック：</strong><br/>${escapeHtml(oxSummary)}</div>
+        <div><strong>✨ 一番うまくいったプレー：</strong>${escapeHtml(val('player-best-play') || '（未入力）')}</div>
+        <div><strong>🎯 次の練習でやること：</strong>${escapeHtml(val('player-next-practice') || '（未入力）')}</div>
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // ② Coach Mode — Smart Japanese Soccer Monologue Classifier (2:A案)
+  // =========================================================================
+  function splitJapaneseMonologue(rawText) {
+    if (!rawText) return [];
+
+    // Insert soft breaks before common conversational topic transitions when spoken without periods
+    const normalized = rawText
+      .replace(/\r\n/g, '\n')
+      .replace(/(。|！|？|\n)+/g, '。\n')
+      .replace(/\s+(?=(それと|また、|一方で|ただ、|そして|失点のきっかけ|きっかけは|原因は|結果は|次回の練習|次の練習|学びとしては))/g, '\n')
+      .replace(/(、)(?=(それと|一方で|次回の練習|次の練習|失点のきっかけ|きっかけは|結果は))/g, '。\n');
+
+    return normalized
+      .split(/\n|(?<=。)/)
+      .map((s) => s.replace(/^[・\-\s]+/, '').trim())
+      .filter((s) => s.length > 0);
+  }
+
+  function classifySingleCoachSentence(sentence) {
+    const s = sentence;
+    const scores = {
+      fact: 1, // default baseline for objective match observations
+      result: 0,
+      trigger: 0,
+      learning: 0,
+      playerNotes: 0,
+      nextTheme: 0
+    };
+
+    // 6. Next practice theme
+    if (/次回|次の練習|練習テーマ|練習メニュー|メニュー|トレーニング|ドリル|TR|来週の練習|明日の練習|取り組む|重点的に練習/.test(s)) {
+      scores.nextTheme += 6;
+    }
+
+    // 5. Player notes
+    if (/くん|ちゃん|選手|背番号|[0-9０-９]+番|キャプテン|個人の|良かった点|ナイスプレー|素晴らし|褒め/.test(s)) {
+      scores.playerNotes += 5;
+    }
+    if (/[ァ-ヶー]{2,}(は|が)/.test(s) && /良|課題|うま|ナイス|頑張|判断|ポジショニング|首振り|走/.test(s)) {
+      scores.playerNotes += 4;
+    }
+
+    // 3. Trigger / Cause
+    if (/きっかけ|原因|理由|要因|敗因|勝因|なぜなら|たことで|たため|遅れて|空いて|ミスから|奪われた瞬間|崩されたのは|裏を取られ/.test(s)) {
+      scores.trigger += 5;
+    }
+
+    // 2. Result
+    if (/結果|[0-9０-９]+対[0-9０-９]+|[0-9０-９]+-[0-9０-９]+|勝った|負けた|引き分け|勝利|敗戦|先制|逆転|追いつ|無失点|完封|得点でき|失点し/.test(s)) {
+      scores.result += 5;
+    }
+
+    // 4. Learning / How to apply next
+    if (/学び|学習|気づき|活かし|生かし|改善|修正|徹底|意識させ|意識する|共有|声かけ|必要がある|大事だと|大切だと|今後は/.test(s)) {
+      scores.learning += 5;
+    }
+
+    // 1. Fact boosters
+    if (/前半|後半|立ち上がり|時間帯|風上|風下|ピッチ|相手は|システム|フォーメーション|押し込ま|ポゼッション|展開/.test(s)) {
+      scores.fact += 2;
+    }
+
+    let bestKey = 'fact';
+    let bestScore = scores.fact;
+    // Priority tie-break order
+    const order = ['nextTheme', 'playerNotes', 'trigger', 'result', 'learning', 'fact'];
+    order.forEach((key) => {
+      if (scores[key] > bestScore) {
+        bestScore = scores[key];
+        bestKey = key;
+      }
+    });
+
+    return bestKey;
+  }
+
+  function organizeCoachMonologue() {
+    const raw = val('coach-raw-monologue');
+    if (!raw) {
+      showToast('先に「ひとりごとメモ」を音声または文字で入力してください');
+      return;
+    }
+
+    const sentences = splitJapaneseMonologue(raw);
+    state.coachSentences = sentences.map((text, idx) => ({
+      id: idx,
+      text: text.endsWith('。') ? text : text + '。',
+      category: classifySingleCoachSentence(text)
+    }));
+
+    applyCoachSentencesToFields();
+    renderCoachSentenceMover();
+
+    const moverToggle = document.getElementById('btn-toggle-sentence-mover');
+    const moverPanel = document.getElementById('coach-sentence-mover');
+    if (moverToggle && moverPanel) {
+      moverToggle.hidden = state.coachSentences.length === 0;
+      moverPanel.hidden = false;
+      moverToggle.textContent = '文の移動を閉じる ▴';
+    }
+
+    saveDrafts();
+    showToast('✨ 6つの枠に整理しました！手修正や枠の移動もできます');
+    document.getElementById('coach-organized-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function applyCoachSentencesToFields() {
+    COACH_CATEGORIES.forEach((cat) => {
+      const lines = state.coachSentences
+        .filter((item) => item.category === cat.key)
+        .map((item) => item.text);
+      setVal(cat.inputId, lines.join('\n'));
+    });
+  }
+
+  function renderCoachSentenceMover() {
+    const container = document.getElementById('coach-sentence-chips');
+    if (!container) return;
+
+    if (state.coachSentences.length === 0) {
+      container.innerHTML = '';
+      return;
+    }
+
+    container.innerHTML = state.coachSentences.map((item) => {
+      const options = COACH_CATEGORIES.map((cat) => {
+        const sel = cat.key === item.category ? 'selected' : '';
+        return `<option value="${cat.key}" ${sel}>${escapeHtml(cat.label)}</option>`;
+      }).join('');
+
+      return `
+        <div class="sentence-chip">
+          <div class="sentence-chip-text">${escapeHtml(item.text)}</div>
+          <div class="sentence-chip-controls">
+            <span style="font-size:0.74rem; color:var(--text-sub); font-weight:700;">振り分け先：</span>
+            <select class="sentence-chip-select" data-sentence-id="${item.id}" aria-label="文の振り分け先を変更">
+              ${options}
+            </select>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    container.querySelectorAll('.sentence-chip-select').forEach((sel) => {
+      sel.addEventListener('change', () => {
+        const id = Number(sel.dataset.sentenceId);
+        const target = state.coachSentences.find((x) => x.id === id);
+        if (target) {
+          target.category = sel.value;
+          applyCoachSentencesToFields();
+          saveDrafts();
+          showToast('枠を移動しました');
+        }
+      });
+    });
+  }
+
+  // =========================================================================
+  // ③ Self Mode — Quick Monologue Splitter into 3 Experiment Fields
+  // =========================================================================
+  function organizeSelfQuickVoice() {
+    const raw = val('self-quick-voice');
+    if (!raw) {
+      showToast('まとめ吹き込み欄に音声またはテキストを入れてください');
+      return;
+    }
+
+    const sentences = splitJapaneseMonologue(raw);
+    const buckets = { tried: [], feeling: [], nextExp: [] };
+
+    sentences.forEach((s) => {
+      if (/次回|次は|次の|実験|試したい|やってみる|課題/.test(s)) {
+        buckets.nextExp.push(s);
+      } else if (/手応え|結果|感覚|できた|良くな|上がった|違和感|うまく|遅れ|速く/.test(s)) {
+        buckets.feeling.push(s);
+      } else {
+        buckets.tried.push(s);
+      }
+    });
+
+    if (buckets.tried.length) setVal('self-tried', buckets.tried.join('\n'));
+    if (buckets.feeling.length) setVal('self-feeling', buckets.feeling.join('\n'));
+    if (buckets.nextExp.length) setVal('self-next-exp', buckets.nextExp.join('\n'));
+
+    saveDrafts();
+    showToast('3項目へ振り分けました！必要に応じて微修正してください');
+  }
+
+  // =========================================================================
+  // Saving & Google Sheets (GAS) Sync
+  // =========================================================================
+  async function sendNoteToGas(note) {
+    if (!state.gasUrl) return false;
+
+    try {
+      const response = await fetch(state.gasUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(note)
+      });
+
+      if (response.ok || response.type === 'opaque') {
+        try {
+          const data = await response.json();
+          return Boolean(data && data.ok);
+        } catch (_) {
+          // Redirected opaque response from script.google.com still succeeded when HTTP didn't throw
+          return response.ok;
+        }
+      }
+      return false;
+    } catch (_) {
+      // Fallback attempt with no-cors for strict mobile browser policies
+      try {
+        await fetch(state.gasUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(note)
+        });
+        return true;
+      } catch (err2) {
+        return false;
+      }
+    }
+  }
+
+  async function saveRecord(note) {
+    stopActiveRecognition();
+    note.id = 'note_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+    note.createdAt = Date.now();
+    note.createdAtFormatted = formatNowJP();
+    note.synced = false;
+
+    // 1. Always save immediately to LocalStorage first
+    state.notes.unshift(note);
+    state.selectedPrintIds = [note.id];
+    saveNotesToStorage();
+
+    // 2. If GAS URL is configured, append to Google Sheets
+    let gasSaved = false;
+    if (state.gasUrl) {
+      showToast('スプレッドシートへ送信中…');
+      gasSaved = await sendNoteToGas(note);
+      if (gasSaved) {
+        note.synced = true;
+        saveNotesToStorage();
+      }
+    }
+
+    const banner = document.getElementById('post-save-banner');
+    const msgEl = document.getElementById('post-save-msg');
+    if (banner && msgEl) {
+      msgEl.textContent = gasSaved
+        ? '✅ スマホ本体＆Googleスプレッドシートに記録しました！'
+        : state.gasUrl
+        ? '📱 スマホ本体に保存しました（シートへは履歴画面から再送できます）'
+        : '✅ スマホ本体に保存しました！（設定からスプレッドシート連携もできます）';
+      banner.hidden = false;
+      banner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    showToast(gasSaved ? '✅ スプレッドシートに追記しました！' : '✅ ノートを保存しました！');
+  }
+
+  async function handleSavePlayer() {
+    const note = {
+      mode: 'player',
+      date: val('player-date') || getTodayISO(),
+      opponent: val('player-opponent') || '練習・試合',
+      goalWord: val('player-goal'),
+      checks: Object.assign({}, state.playerChecks),
+      bestPlay: val('player-best-play'),
+      nextPractice: val('player-next-practice')
+    };
+
+    await saveRecord(note);
+
+    // Reset step 1 fields for next match while keeping today's date
+    setVal('player-opponent', '');
+    setVal('player-goal', '');
+    setVal('player-best-play', '');
+    setVal('player-next-practice', '');
+    PLAYER_CHECK_ITEMS.forEach((i) => { state.playerChecks[i.key] = '○'; });
+    renderPlayerOXButtons();
+    saveDrafts();
+    setPlayerStep(1);
+  }
+
+  async function handleSaveCoach() {
+    // If user typed monologue but forgot to press "整理する", auto-organize before saving
+    const hasAnyBox = COACH_CATEGORIES.some((c) => val(c.inputId).length > 0);
+    if (!hasAnyBox && val('coach-raw-monologue')) {
+      organizeCoachMonologue();
+    }
+
+    if (!hasAnyBox && !val('coach-raw-monologue')) {
+      showToast('記録する内容を入力してください');
+      return;
+    }
+
+    const note = {
+      mode: 'coach',
+      date: val('coach-date') || getTodayISO(),
+      targetMemo: val('coach-target') || '試合・指導メモ',
+      fact: val('coach-fact'),
+      result: val('coach-result'),
+      trigger: val('coach-trigger'),
+      learning: val('coach-learning'),
+      playerNotes: val('coach-players'),
+      nextTheme: val('coach-next-theme'),
+      rawMonologue: val('coach-raw-monologue')
+    };
+
+    await saveRecord(note);
+
+    setVal('coach-target', '');
+    setVal('coach-raw-monologue', '');
+    COACH_CATEGORIES.forEach((c) => setVal(c.inputId, ''));
+    state.coachSentences = [];
+    renderCoachSentenceMover();
+    document.getElementById('coach-sentence-mover').hidden = true;
+    document.getElementById('btn-toggle-sentence-mover').hidden = true;
+    saveDrafts();
+  }
+
+  async function handleSaveSelf() {
+    if (!val('self-tried') && !val('self-feeling') && !val('self-next-exp') && val('self-quick-voice')) {
+      organizeSelfQuickVoice();
+    }
+
+    if (!val('self-tried') && !val('self-feeling') && !val('self-next-exp')) {
+      showToast('記録する内容を入力してください');
+      return;
+    }
+
+    const note = {
+      mode: 'self',
+      date: val('self-date') || getTodayISO(),
+      sceneMemo: val('self-scene') || 'プレー実験',
+      tried: val('self-tried'),
+      feelingResult: val('self-feeling'),
+      nextExperiment: val('self-next-exp')
+    };
+
+    await saveRecord(note);
+
+    setVal('self-scene', '');
+    setVal('self-quick-voice', '');
+    setVal('self-tried', '');
+    setVal('self-feeling', '');
+    setVal('self-next-exp', '');
+    saveDrafts();
+  }
+
+  // =========================================================================
+  // Pre-Match 30-Second Check View (直近の課題と合言葉だけ一覧表示)
+  // =========================================================================
+  function renderCheck30View() {
+    const container = document.getElementById('check30-content');
+    if (!container) return;
+
+    const latestPlayer = state.notes.find((n) => n.mode === 'player');
+    const latestCoach = state.notes.find((n) => n.mode === 'coach');
+    const latestSelf = state.notes.find((n) => n.mode === 'self');
+
+    let html = '';
+
+    // 1. Player Card
+    if (latestPlayer) {
+      const ngItems = PLAYER_CHECK_ITEMS
+        .filter((i) => latestPlayer.checks && latestPlayer.checks[i.key] === '×')
+        .map((i) => `<span class="ng-badge">× ${escapeHtml(i.label)}</span>`)
+        .join('');
+
+      html += `
+        <article class="check30-card card-player">
+          <div class="card-header" style="margin-bottom:4px;">
+            <span class="mode-tag tag-player">① 選手モード（直近：${escapeHtml(latestPlayer.date)}）</span>
+            <span style="font-size:0.78rem; color:var(--text-sub); font-weight:700;">${escapeHtml(latestPlayer.opponent)}</span>
+          </div>
+          <div class="check30-block">
+            <div class="check30-label">🔥 合言葉・目標</div>
+            <div class="check30-value">${escapeHtml(latestPlayer.goalWord || 'ー')}</div>
+          </div>
+          <div class="check30-block">
+            <div class="check30-label">🎯 直近の課題（次の練習・試合でやること）</div>
+            <div class="check30-value">${escapeHtml(latestPlayer.nextPractice || 'ー')}</div>
+            ${ngItems ? `<div class="ng-badge-list">${ngItems}</div>` : ''}
+          </div>
+        </article>
+      `;
+    } else {
+      html += emptyCheck30Card('① 選手モード', 'tag-player', 'player');
+    }
+
+    // 2. Coach Card
+    if (latestCoach) {
+      html += `
+        <article class="check30-card card-coach">
+          <div class="card-header" style="margin-bottom:4px;">
+            <span class="mode-tag tag-coach">② コーチモード（直近：${escapeHtml(latestCoach.date)}）</span>
+            <span style="font-size:0.78rem; color:var(--text-sub); font-weight:700;">${escapeHtml(latestCoach.targetMemo)}</span>
+          </div>
+          <div class="check30-block">
+            <div class="check30-label">💡 直近の学習（試合前の合言葉・声かけポイント）</div>
+            <div class="check30-value">${escapeHtml(latestCoach.learning || 'ー')}</div>
+          </div>
+          <div class="check30-block">
+            <div class="check30-label">🎯 直近の課題（次回の練習・試合テーマ）</div>
+            <div class="check30-value">${escapeHtml(latestCoach.nextTheme || 'ー')}</div>
+          </div>
+        </article>
+      `;
+    } else {
+      html += emptyCheck30Card('② コーチモード', 'tag-coach', 'coach');
+    }
+
+    // 3. Self Card
+    if (latestSelf) {
+      html += `
+        <article class="check30-card card-self">
+          <div class="card-header" style="margin-bottom:4px;">
+            <span class="mode-tag tag-self">③ 自分モード（直近：${escapeHtml(latestSelf.date)}）</span>
+            <span style="font-size:0.78rem; color:var(--text-sub); font-weight:700;">${escapeHtml(latestSelf.sceneMemo)}</span>
+          </div>
+          <div class="check30-block">
+            <div class="check30-label">🧪 直近の実験テーマ・課題（今日試すこと）</div>
+            <div class="check30-value">${escapeHtml(latestSelf.nextExperiment || 'ー')}</div>
+          </div>
+          <div class="check30-block">
+            <div class="check30-label">✨ 前回の手応えメモ</div>
+            <div class="check30-value" style="font-size:0.96rem;">${escapeHtml(latestSelf.feelingResult || 'ー')}</div>
+          </div>
+        </article>
+      `;
+    } else {
+      html += emptyCheck30Card('③ 自分モード', 'tag-self', 'self');
+    }
+
+    container.innerHTML = html;
+
+    container.querySelectorAll('[data-jump-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        switchMode(btn.dataset.jumpMode);
+        switchView('record');
+      });
+    });
+  }
+
+  function emptyCheck30Card(title, tagClass, modeKey) {
+    return `
+      <article class="check30-card">
+        <div class="card-header">
+          <span class="mode-tag ${tagClass}">${escapeHtml(title)}</span>
+        </div>
+        <p style="margin:4px 0 10px; font-size:0.86rem; color:var(--text-sub);">まだ記録がありません。1件記録するとここに合言葉と課題が大きく表示されます。</p>
+        <button type="button" class="btn btn-outline btn-sm" data-jump-mode="${modeKey}">＋ このモードで記録する</button>
+      </article>
+    `;
+  }
+
+  // =========================================================================
+  // Monochrome Print Preview (A4 1-Sheet & A6 4-Up on A4) + History List
+  // =========================================================================
+  function renderHistoryAndPrintView() {
+    renderPrintSheet();
+    renderHistoryList();
+  }
+
+  function getSelectedNotesForPrint() {
+    if (state.notes.length === 0) return [];
+    const selected = state.selectedPrintIds
+      .map((id) => state.notes.find((n) => n.id === id))
+      .filter(Boolean);
+    if (selected.length === 0) {
+      state.selectedPrintIds = [state.notes[0].id];
+      return [state.notes[0]];
+    }
+    return state.printLayout === 'a4' ? [selected[0]] : selected.slice(0, 4);
+  }
+
+  function renderPrintSheet() {
+    const container = document.getElementById('print-sheet-container');
+    if (!container) return;
+
+    document.getElementById('btn-layout-a4').classList.toggle('is-active', state.printLayout === 'a4');
+    document.getElementById('btn-layout-a6').classList.toggle('is-active', state.printLayout === 'a6');
+
+    const targets = getSelectedNotesForPrint();
+    if (targets.length === 0) {
+      container.innerHTML = `
+        <div style="padding:18px; text-align:center;">
+          <p style="margin:0 0 8px; font-weight:800;">まだ印刷できる記録がありません</p>
+          <p style="margin:0; font-size:0.84rem;">「記録する」タブからノートを保存するか、「設定・連携」のサンプル追加をお試しください。</p>
+        </div>
+      `;
+      return;
+    }
+
+    if (state.printLayout === 'a4') {
+      container.innerHTML = renderA4MonochromeHTML(targets[0]);
+    } else {
+      // A6 2x2 (4 quadrants on 1 A4 page)
+      const cells = [];
+      for (let i = 0; i < 4; i++) {
+        cells.push(targets[i] ? renderA6CellHTML(targets[i]) : renderA6BlankTemplateHTML());
+      }
+      container.innerHTML = `<div class="mono-grid-a6 screen-only-a6-stack">${cells.join('')}</div>`;
+    }
+  }
+
+  function renderA4MonochromeHTML(note) {
+    if (note.mode === 'player') {
+      const c = note.checks || {};
+      return `
+        <div class="mono-sheet-a4">
+          <div class="mono-title-row">
+            <h2 class="mono-doc-title">サッカーノート（選手記録）</h2>
+            <div class="mono-meta">日付：${escapeHtml(note.date)} ／ 対戦相手：${escapeHtml(note.opponent)}</div>
+          </div>
+
+          <div class="mono-box">
+            <div class="mono-box-title">■ 今日の目標・試合前の合言葉</div>
+            <div class="mono-box-body">${escapeHtml(note.goalWord || '')}</div>
+          </div>
+
+          <table class="mono-ox-table">
+            <thead>
+              <tr>
+                ${PLAYER_CHECK_ITEMS.map((i) => `<th>${escapeHtml(i.label)}</th>`).join('')}
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                ${PLAYER_CHECK_ITEMS.map((i) => `<td class="mono-ox-mark">${escapeHtml(c[i.key] || '○')}</td>`).join('')}
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="mono-box">
+            <div class="mono-box-title">■ 一番うまくいったプレー</div>
+            <div class="mono-box-body" style="min-height:84px;">${escapeHtml(note.bestPlay || '')}</div>
+          </div>
+
+          <div class="mono-box">
+            <div class="mono-box-title">■ 次の練習でやること（必要な練習）</div>
+            <div class="mono-box-body" style="min-height:84px;">${escapeHtml(note.nextPractice || '')}</div>
+          </div>
+
+          <div class="mono-handwrite-box">
+            <div style="font-size:0.78rem; font-weight:900; margin-bottom:4px;">✎ コーチ・おうちの人からのコメント ／ 手書きメモ欄</div>
+          </div>
+        </div>
+      `;
+    }
+
+    if (note.mode === 'coach') {
+      return `
+        <div class="mono-sheet-a4">
+          <div class="mono-title-row">
+            <h2 class="mono-doc-title">指導振り返りシート（コーチ記録）</h2>
+            <div class="mono-meta">日付：${escapeHtml(note.date)} ／ 対象：${escapeHtml(note.targetMemo)}</div>
+          </div>
+
+          <table class="mono-table">
+            <tbody>
+              <tr>
+                <th>① 事実（展開・状況）</th>
+                <td>${escapeHtml(note.fact || '')}</td>
+              </tr>
+              <tr>
+                <th>② 結果</th>
+                <td>${escapeHtml(note.result || '')}</td>
+              </tr>
+              <tr>
+                <th>③ その結果のきっかけ</th>
+                <td>${escapeHtml(note.trigger || '')}</td>
+              </tr>
+              <tr>
+                <th>④ 学習（次への活かし方）</th>
+                <td>${escapeHtml(note.learning || '')}</td>
+              </tr>
+              <tr>
+                <th>⑤ 選手ごとの良い点・課題</th>
+                <td style="min-height:76px; white-space:pre-wrap;">${escapeHtml(note.playerNotes || '')}</td>
+              </tr>
+              <tr>
+                <th>⑥ 次回の練習テーマ</th>
+                <td><strong>${escapeHtml(note.nextTheme || '')}</strong></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="mono-handwrite-box">
+            <div style="font-size:0.78rem; font-weight:900;">✎ 次回トレーニングメニュー図解・追記メモ欄</div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Self mode A4
+    return `
+      <div class="mono-sheet-a4">
+        <div class="mono-title-row">
+          <h2 class="mono-doc-title">プレー実験・体感ログ（自分記録）</h2>
+          <div class="mono-meta">日付：${escapeHtml(note.date)} ／ テーマ：${escapeHtml(note.sceneMemo)}</div>
+        </div>
+
+        <div class="mono-box">
+          <div class="mono-box-title">① 試したこと（仮説・身体操作・ポジショニング）</div>
+          <div class="mono-box-body" style="min-height:85px;">${escapeHtml(note.tried || '')}</div>
+        </div>
+
+        <div class="mono-box">
+          <div class="mono-box-title">② 手応え・結果</div>
+          <div class="mono-box-body" style="min-height:85px;">${escapeHtml(note.feelingResult || '')}</div>
+        </div>
+
+        <div class="mono-box">
+          <div class="mono-box-title">③ 次回の実験テーマ</div>
+          <div class="mono-box-body" style="min-height:65px;">${escapeHtml(note.nextExperiment || '')}</div>
+        </div>
+
+        <div class="mono-handwrite-box">
+          <div style="font-size:0.78rem; font-weight:900;">✎ 身体感覚スケッチ・追記メモ欄</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderA6CellHTML(note) {
+    if (note.mode === 'player') {
+      const c = note.checks || {};
+      const shortLabels = [
+        ['遠くを見る', c.lookFar || '○'],
+        ['置き所', c.ballSpot || '○'],
+        ['細かいタッチ', c.fineTouch || '○'],
+        ['5秒切替', c.switch5s || '○'],
+        ['オフザボール', c.offTheBall || '○'],
+        ['守備位置', c.defPosition || '○']
+      ];
+      return `
+        <div class="mono-a6-cell">
+          <div class="mono-a6-header">
+            <span>【選手】${escapeHtml(note.date)}</span>
+            <span>vs ${escapeHtml(note.opponent)}</span>
+          </div>
+          <div class="mono-a6-section">
+            <div class="mono-a6-label">■ 目標・合言葉</div>
+            <div class="mono-a6-text">${escapeHtml(note.goalWord || '')}</div>
+          </div>
+          <div class="mono-a6-ox">
+            ${shortLabels.map(([lbl, mk]) => `<span>${lbl}:${mk}</span>`).join('')}
+          </div>
+          <div class="mono-a6-section" style="flex:1;">
+            <div class="mono-a6-label">■ 一番うまくいったプレー</div>
+            <div class="mono-a6-text">${escapeHtml(note.bestPlay || '')}</div>
+          </div>
+          <div class="mono-a6-section" style="flex:1;">
+            <div class="mono-a6-label">■ 次の練習でやること</div>
+            <div class="mono-a6-text">${escapeHtml(note.nextPractice || '')}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    if (note.mode === 'coach') {
+      return `
+        <div class="mono-a6-cell">
+          <div class="mono-a6-header">
+            <span>【コーチ】${escapeHtml(note.date)}</span>
+            <span>${escapeHtml(note.targetMemo)}</span>
+          </div>
+          <div class="mono-a6-section">
+            <div class="mono-a6-label">■ 事実・結果</div>
+            <div class="mono-a6-text">${escapeHtml([note.fact, note.result].filter(Boolean).join(' / '))}</div>
+          </div>
+          <div class="mono-a6-section">
+            <div class="mono-a6-label">■ きっかけ → 学習</div>
+            <div class="mono-a6-text">${escapeHtml([note.trigger, note.learning].filter(Boolean).join(' → '))}</div>
+          </div>
+          <div class="mono-a6-section" style="flex:1;">
+            <div class="mono-a6-label">■ 選手メモ</div>
+            <div class="mono-a6-text">${escapeHtml(note.playerNotes || '')}</div>
+          </div>
+          <div class="mono-a6-section">
+            <div class="mono-a6-label">■ 次回練習テーマ</div>
+            <div class="mono-a6-text"><strong>${escapeHtml(note.nextTheme || '')}</strong></div>
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="mono-a6-cell">
+        <div class="mono-a6-header">
+          <span>【自分】${escapeHtml(note.date)}</span>
+          <span>${escapeHtml(note.sceneMemo)}</span>
+        </div>
+        <div class="mono-a6-section" style="flex:1;">
+          <div class="mono-a6-label">■ 試したこと</div>
+          <div class="mono-a6-text">${escapeHtml(note.tried || '')}</div>
+        </div>
+        <div class="mono-a6-section" style="flex:1;">
+          <div class="mono-a6-label">■ 手応え・結果</div>
+          <div class="mono-a6-text">${escapeHtml(note.feelingResult || '')}</div>
+        </div>
+        <div class="mono-a6-section">
+          <div class="mono-a6-label">■ 次回の実験テーマ</div>
+          <div class="mono-a6-text"><strong>${escapeHtml(note.nextExperiment || '')}</strong></div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderA6BlankTemplateHTML() {
+    return `
+      <div class="mono-a6-cell">
+        <div class="mono-a6-header">
+          <span>【手書きメモ枠（A6切り取り）】</span>
+          <span>　　/　　/　　</span>
+        </div>
+        <div class="mono-a6-section" style="flex:1;">
+          <div class="mono-a6-label">■ 目標・テーマ</div>
+        </div>
+        <div class="mono-a6-section" style="flex:2;">
+          <div class="mono-a6-label">■ 気づき・振り返りメモ</div>
+        </div>
+        <div class="mono-a6-section" style="flex:1;">
+          <div class="mono-a6-label">■ 次にやること</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderHistoryList() {
+    const listEl = document.getElementById('history-list-container');
+    const retryBtn = document.getElementById('btn-retry-unsynced');
+    if (!listEl) return;
+
+    const unsyncedCount = state.notes.filter((n) => !n.synced).length;
+    if (retryBtn) {
+      retryBtn.hidden = !(state.gasUrl && unsyncedCount > 0);
+      retryBtn.textContent = `🔄 未送信(${unsyncedCount}件)をシートへ送る`;
+    }
+
+    const filtered = state.notes.filter((n) => {
+      return state.historyFilter === 'all' || n.mode === state.historyFilter;
+    });
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = `<div class="card" style="text-align:center; color:var(--text-sub); font-size:0.88rem;">該当する記録はまだありません。</div>`;
+      return;
+    }
+
+    listEl.innerHTML = filtered.map((note) => {
+      const modeLabel = note.mode === 'player' ? '① 選手' : note.mode === 'coach' ? '② コーチ' : '③ 自分';
+      const tagCls = note.mode === 'player' ? 'tag-player' : note.mode === 'coach' ? 'tag-coach' : 'tag-self';
+      const subTitle = note.opponent || note.targetMemo || note.sceneMemo || '';
+      const summary = note.mode === 'player'
+        ? `目標：${note.goalWord || 'ー'}\n次の練習：${note.nextPractice || 'ー'}`
+        : note.mode === 'coach'
+        ? `結果：${note.result || 'ー'}\n次回テーマ：${note.nextTheme || 'ー'}`
+        : `試したこと：${note.tried || 'ー'}\n次回実験：${note.nextExperiment || 'ー'}`;
+
+      const isSelected = state.selectedPrintIds.includes(note.id);
+      const syncHtml = note.synced
+        ? `<span class="sync-badge synced">シート送信済</span>`
+        : `<span class="sync-badge unsynced">本体保存済</span>`;
+
+      return `
+        <div class="history-item ${isSelected ? 'is-checked-for-print' : ''}">
+          <div class="history-top">
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span class="mode-tag ${tagCls}">${modeLabel}</span>
+              <span class="history-date">${escapeHtml(note.date)} ${escapeHtml(subTitle)}</span>
+            </div>
+            ${syncHtml}
+          </div>
+          <div class="history-summary">${escapeHtml(summary)}</div>
+          <div class="history-actions">
+            <button type="button" class="btn btn-outline btn-sm" data-select-print="${note.id}">
+              ${isSelected ? '✅ 印刷対象に選択中' : '🖨️ 印刷プレビューに選ぶ'}
+            </button>
+            <button type="button" class="btn btn-outline btn-sm" data-delete-note="${note.id}" style="color:var(--ng-color);">
+              削除
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    listEl.querySelectorAll('[data-select-print]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.selectPrint;
+        if (state.printLayout === 'a4') {
+          state.selectedPrintIds = [id];
+        } else {
+          if (state.selectedPrintIds.includes(id)) {
+            if (state.selectedPrintIds.length > 1) {
+              state.selectedPrintIds = state.selectedPrintIds.filter((x) => x !== id);
+            }
+          } else {
+            state.selectedPrintIds = [...state.selectedPrintIds, id].slice(-4);
+          }
+        }
+        renderHistoryAndPrintView();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+
+    listEl.querySelectorAll('[data-delete-note]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.deleteNote;
+        state.notes = state.notes.filter((n) => n.id !== id);
+        state.selectedPrintIds = state.selectedPrintIds.filter((x) => x !== id);
+        saveNotesToStorage();
+        renderHistoryAndPrintView();
+        showToast('記録を削除しました');
+      });
+    });
+  }
+
+  function executeMonochromePrint() {
+    if (state.notes.length === 0) {
+      showToast('印刷する記録がありません');
+      return;
+    }
+
+    // Try direct window.print(); if inside a restricted iframe, also support popup print window
+    try {
+      if (window.self !== window.top) {
+        const sheetHtml = document.getElementById('print-sheet-container').innerHTML;
+        const win = window.open('', '_blank');
+        if (win && win.document) {
+          const styles = Array.from(document.querySelectorAll('style, link[rel="stylesheet"]'))
+            .map((el) => el.outerHTML)
+            .join('\n');
+          win.document.write(`<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><title>サッカーノート印刷</title>${styles}</head><body style="background:#fff;color:#000;padding:8mm;"><div id="view-history" style="display:block;"><div class="print-preview-wrapper" style="border:none;padding:0;">${sheetHtml}</div></div><script>window.onload=function(){setTimeout(function(){window.print();},250);};<\/script></body></html>`);
+          win.document.close();
+          return;
+        }
+      }
+      window.print();
+    } catch (_) {
+      window.print();
+    }
+  }
+
+  // =========================================================================
+  // Settings & GAS Connection
+  // =========================================================================
+  function renderSettingsStatus() {
+    setVal('input-gas-url', state.gasUrl);
+    const pill = document.getElementById('btn-header-sync-status');
+    if (pill) {
+      pill.textContent = state.gasUrl ? '☁️ シート連携ON' : '📱 本体保存モード';
+      pill.classList.toggle('is-connected', Boolean(state.gasUrl));
+    }
+  }
+
+  async function testGasConnection() {
+    const url = val('input-gas-url');
+    const resEl = document.getElementById('gas-test-result');
+    if (!url) {
+      showToast('GASのWebアプリURLを入力してください');
+      return;
+    }
+    if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/.test(url)) {
+      resEl.style.color = 'var(--ng-color)';
+      resEl.textContent = '⚠️ URLは https://script.google.com/macros/s/.../exec の形式か確認してください';
+      return;
+    }
+
+    state.gasUrl = url;
+    try { localStorage.setItem(STORAGE_KEYS.GAS_URL, url); } catch (_) {}
+    renderSettingsStatus();
+
+    resEl.style.color = 'var(--text-main)';
+    resEl.textContent = '📡 スプレッドシートへ接続テスト中…';
+
+    try {
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'ping' })
+      });
+      const data = await resp.json();
+      if (data && data.ok) {
+        resEl.style.color = 'var(--ok-color)';
+        resEl.textContent = `✅ 接続成功！「${data.spreadsheetTitle || 'スプレッドシート'}」と連携できました。`;
+        showToast('✅ スプレッドシート連携テスト成功！');
+      } else {
+        resEl.style.color = 'var(--ng-color)';
+        resEl.textContent = '⚠️ 応答エラー：' + (data && data.error ? data.error : '設定を確認してください');
+      }
+    } catch (_) {
+      resEl.style.color = 'var(--warn-color)';
+      resEl.textContent = 'ℹ️ URLを保存しました！デプロイ時のアクセス権が「全員」になっていれば記録時に自動追記されます。';
+    }
+  }
+
+  async function retryUnsyncedNotes() {
+    if (!state.gasUrl) return;
+    const unsynced = state.notes.filter((n) => !n.synced);
+    if (unsynced.length === 0) return;
+
+    showToast(`${unsynced.length}件のデータを送信中…`);
+    let okCount = 0;
+    // Send in chronological order so sheet rows stay ordered
+    for (let i = unsynced.length - 1; i >= 0; i--) {
+      const ok = await sendNoteToGas(unsynced[i]);
+      if (ok) {
+        unsynced[i].synced = true;
+        okCount++;
+      }
+    }
+    saveNotesToStorage();
+    renderHistoryAndPrintView();
+    showToast(`✅ ${okCount}件をスプレッドシートへ送信しました！`);
+  }
+
+  function insertDemoSampleNotes() {
+    const today = getTodayISO();
+    const samples = [
+      {
+        id: 'demo_self_' + Date.now(),
+        mode: 'self',
+        date: today,
+        sceneMemo: '中盤でのターンと視野確保',
+        tried: 'パスを受ける1秒前に軸足の向きをゴール方向へ半身にして、背中で相手DFの距離を感じながらトラップした。',
+        feelingResult: 'ファーストタッチで自然に前を向けて、相手が食いついた逆へワンタッチで剥がせた。かなり感覚が良い。',
+        nextExperiment: 'プレッシャーが速い相手に対して、逆足のアウトサイドでも同じ半身ターンができるか実験する。',
+        createdAt: Date.now() - 2000,
+        createdAtFormatted: formatNowJP(),
+        synced: false
+      },
+      {
+        id: 'demo_coach_' + Date.now(),
+        mode: 'coach',
+        date: today,
+        targetMemo: 'U-11 トレーニングマッチ vs 青葉FC',
+        fact: '前半は相手のハイプレスに対して最終ラインでボールを持つ時間が続いた。',
+        result: '後半にサイドから2得点して2対1で勝利。',
+        trigger: '失点のきっかけは奪われた直後の切り替えが一歩遅れて中央のスペースを使われたこと。',
+        learning: '奪われた瞬間5秒以内のボールホルダーへの囲い込みを合言葉として全員で共有する。',
+        playerNotes: 'タロウくん：後半の背後へのランニングと声かけが抜群。\nハルトくん：受ける前の首振りを増やすとさらに前を向ける。',
+        nextTheme: '攻守の切り替え（トランジション5秒）とサポートの角度作り。',
+        rawMonologue: 'サンプル記録',
+        createdAt: Date.now() - 1000,
+        createdAtFormatted: formatNowJP(),
+        synced: false
+      },
+      {
+        id: 'demo_player_' + Date.now(),
+        mode: 'player',
+        date: today,
+        opponent: '青葉FC',
+        goalWord: 'ボールを受ける前に首を2回ふる！5秒で取り返す！',
+        checks: {
+          lookFar: '○',
+          ballSpot: '○',
+          fineTouch: '○',
+          switch5s: '×',
+          offTheBall: '○',
+          defPosition: '×'
+        },
+        bestPlay: '後半10分に顔を上げて遠くのスペースを見て、逆サイドの味方へピタッとスルーパスを通せた！',
+        nextPractice: 'ボールを取られたあと5秒以内に全力で切り替えて奪い返す練習をする！',
+        createdAt: Date.now(),
+        createdAtFormatted: formatNowJP(),
+        synced: false
+      }
+    ];
+
+    state.notes = [...samples, ...state.notes];
+    state.selectedPrintIds = samples.map((s) => s.id);
+    saveNotesToStorage();
+    showToast('✨ 3モードのサンプル記録を追加しました！（30秒チェックや印刷でお試しください）');
+    switchView('check30');
+  }
+
+  // =========================================================================
+  // Initialization & Event Wiring
+  // =========================================================================
+  function init() {
+    loadStateFromStorage();
+
+    // Auto-fill today's date in all 3 modes
+    const today = getTodayISO();
+    setVal('player-date', today);
+    setVal('coach-date', today);
+    setVal('self-date', today);
+
+    restoreDrafts();
+    renderPlayerOXButtons();
+    setPlayerStep(1);
+    renderSettingsStatus();
+
+    const gasCodeDisplay = document.getElementById('gas-code-display');
+    if (gasCodeDisplay) {
+      gasCodeDisplay.textContent = GAS_CODE_TEMPLATE;
+    }
+
+    // Mode tabs
+    document.querySelectorAll('.mode-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchMode(btn.dataset.mode));
+    });
+
+    // Bottom navigation & top quick check bar
+    document.querySelectorAll('.nav-tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchView(btn.dataset.view));
+    });
+    document.getElementById('btn-top-check30').addEventListener('click', () => switchView('check30'));
+    document.getElementById('btn-header-sync-status').addEventListener('click', () => switchView('settings'));
+
+    // Voice input buttons
+    document.querySelectorAll('.voice-btn').forEach((btn) => {
+      btn.addEventListener('click', () => toggleVoiceInput(btn));
+    });
+
+    // Auto-save drafts on manual edits
+    document.querySelectorAll('input, textarea').forEach((el) => {
+      el.addEventListener('input', saveDrafts);
+    });
+
+    // Player wizard controls
+    document.getElementById('btn-player-prev').addEventListener('click', () => {
+      setPlayerStep(state.playerStep - 1);
+    });
+    document.getElementById('btn-player-next').addEventListener('click', () => {
+      setPlayerStep(state.playerStep + 1);
+    });
+    document.getElementById('btn-save-player').addEventListener('click', handleSavePlayer);
+
+    // Coach mode controls
+    document.getElementById('btn-coach-sample').addEventListener('click', () => {
+      setVal(
+        'coach-raw-monologue',
+        '前半は風下で押し込まれる時間帯が長かった。立ち上がり5分に左サイドを崩されて先制され、結果は1対2で負けた。失点のきっかけはボールを失った瞬間の切り替えが遅れてボランチの脇が空いたこと。奪われた後5秒以内の囲い込みをチーム全体で徹底する必要がある。タロウくんは後半何度も背後へのランニングでチャンスを作っていて素晴らしかった。ハルトくんは受ける前の首振りが少なく後ろから奪われる場面が課題。次回の練習テーマは奪われた直後の切り替えとサポートの角度作りに取り組む。'
+      );
+      saveDrafts();
+      showToast('例文を入力しました。「6つの枠に整理する」を押してみてください！');
+    });
+    document.getElementById('btn-coach-organize').addEventListener('click', organizeCoachMonologue);
+    document.getElementById('btn-toggle-sentence-mover').addEventListener('click', () => {
+      const panel = document.getElementById('coach-sentence-mover');
+      const btn = document.getElementById('btn-toggle-sentence-mover');
+      panel.hidden = !panel.hidden;
+      btn.textContent = panel.hidden ? '文の移動 ▾' : '文の移動を閉じる ▴';
+    });
+    document.getElementById('btn-save-coach').addEventListener('click', handleSaveCoach);
+
+    // Self mode controls
+    document.getElementById('btn-self-organize').addEventListener('click', organizeSelfQuickVoice);
+    document.getElementById('btn-save-self').addEventListener('click', handleSaveSelf);
+
+    // Post-save shortcut buttons
+    document.getElementById('btn-post-save-print').addEventListener('click', () => switchView('history'));
+    document.getElementById('btn-post-save-check30').addEventListener('click', () => switchView('check30'));
+
+    // Print & History controls
+    document.getElementById('btn-layout-a4').addEventListener('click', () => {
+      state.printLayout = 'a4';
+      if (state.selectedPrintIds.length > 1) {
+        state.selectedPrintIds = [state.selectedPrintIds[0]];
+      }
+      renderHistoryAndPrintView();
+    });
+    document.getElementById('btn-layout-a6').addEventListener('click', () => {
+      state.printLayout = 'a6';
+      renderHistoryAndPrintView();
+    });
+    document.getElementById('btn-exec-print').addEventListener('click', executeMonochromePrint);
+    document.getElementById('btn-retry-unsynced').addEventListener('click', retryUnsyncedNotes);
+
+    document.querySelectorAll('.filter-pill').forEach((pill) => {
+      pill.addEventListener('click', () => {
+        state.historyFilter = pill.dataset.filter;
+        document.querySelectorAll('.filter-pill').forEach((p) => {
+          p.classList.toggle('is-active', p === pill);
+        });
+        renderHistoryList();
+      });
+    });
+
+    // Settings controls
+    document.getElementById('btn-save-gas-url').addEventListener('click', () => {
+      const url = val('input-gas-url');
+      state.gasUrl = url;
+      try { localStorage.setItem(STORAGE_KEYS.GAS_URL, url); } catch (_) {}
+      renderSettingsStatus();
+      showToast(url ? '✅ GAS連携URLを保存しました' : '連携URLをクリアしました（本体保存モード）');
+    });
+    document.getElementById('btn-test-gas-url').addEventListener('click', testGasConnection);
+
+    document.getElementById('btn-copy-gas-code').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(GAS_CODE_TEMPLATE);
+        showToast('📋 GASコードをコピーしました！Apps Scriptに貼り付けてください');
+      } catch (_) {
+        const range = document.createRange();
+        range.selectNodeContents(document.getElementById('gas-code-display'));
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        showToast('コードを選択しました。「コピー」を押してください');
+      }
+    });
+
+    document.getElementById('btn-insert-demo-data').addEventListener('click', insertDemoSampleNotes);
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state.notes, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `voice-soccer-note-backup-${getTodayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('バックアップJSONを書き出しました');
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+
+</script>
+</body>
+</html>

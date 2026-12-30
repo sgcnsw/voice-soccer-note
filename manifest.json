@@ -1,0 +1,18 @@
+{
+  "name": "3モード音声サッカーノート",
+  "short_name": "サッカーノート",
+  "description": "選手・コーチ・自分の3モード切替型・音声入力サッカーノート",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f7f5",
+  "theme_color": "#0f5c3a",
+  "lang": "ja",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

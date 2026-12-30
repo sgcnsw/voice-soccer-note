@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f5c3a" />
+  <meta name="description" content="スマホ片手で使える3モード切替型（選手・コーチ・自分）音声サッカーノート。試合前30秒チェック・Googleスプレッドシート連携・A4/A6白黒印刷対応。" />
+  <title>3モード音声サッカーノート</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="app-header no-print">
+      <div class="brand-group">
+        <div class="brand-icon" aria-hidden="true">⚽</div>
+        <h1 class="app-title">音声サッカーノート</h1>
+      </div>
+      <button type="button" id="btn-header-sync-status" class="sync-pill" aria-label="スプレッドシート連携状態">
+        📱 本体保存モード
+      </button>
+    </header>
+
+    <!-- Top Quick Access: Pre-Match 30-Second Check -->
+    <button type="button" id="btn-top-check30" class="quick-check-bar no-print">
+      <span class="quick-check-left">
+        <span class="quick-check-badge">試合前30秒</span>
+        <span class="quick-check-text">直近の課題と合言葉をパッと確認</span>
+      </span>
+      <span class="quick-check-arrow" aria-hidden="true">→</span>
+    </button>
+
+    <!-- Main Views -->
+    <main class="main-content">
+
+      <!-- ================================================================
+           VIEW 1: RECORD (3 MODES)
+           ================================================================ -->
+      <section id="view-record" class="view-panel is-active" aria-label="ノート記録画面">
+        <p class="section-caption">モードをえらんで記録</p>
+        <div class="mode-grid" role="tablist" aria-label="3モード切替">
+          <button type="button" id="btn-mode-player" class="mode-btn is-selected" data-mode="player" role="tab" aria-selected="true">
+            <span class="mode-btn-emoji" aria-hidden="true">🏃</span>
+            <span class="mode-btn-title">① 選手</span>
+            <span class="mode-btn-sub">1問ずつ対話</span>
+          </button>
+          <button type="button" id="btn-mode-coach" class="mode-btn" data-mode="coach" role="tab" aria-selected="false">
+            <span class="mode-btn-emoji" aria-hidden="true">📋</span>
+            <span class="mode-btn-title">② コーチ</span>
+            <span class="mode-btn-sub">ひとりごと整理</span>
+          </button>
+          <button type="button" id="btn-mode-self" class="mode-btn" data-mode="self" role="tab" aria-selected="false">
+            <span class="mode-btn-emoji" aria-hidden="true">🧪</span>
+            <span class="mode-btn-title">③ 自分</span>
+            <span class="mode-btn-sub">実験・体感ログ</span>
+          </button>
+        </div>
+
+        <!-- ① PLAYER MODE (Step-by-step AI Interview) -->
+        <div id="panel-mode-player" class="mode-panel">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">① 選手モード</h2>
+              <span id="player-step-indicator" class="mode-tag tag-player">ステップ 1 / 6</span>
+            </div>
+
+            <div class="step-progress" id="player-step-dots" aria-hidden="true">
+              <span class="step-dot is-current"></span>
+              <span class="step-dot"></span>
+              <span class="step-dot"></span>
+              <span class="step-dot"></span>
+              <span class="step-dot"></span>
+              <span class="step-dot"></span>
+            </div>
+
+            <!-- Step 1: Date & Opponent -->
+            <div class="player-step" data-step="1">
+              <div class="ai-prompt-box">
+                <div class="ai-avatar" aria-hidden="true">🤖</div>
+                <div>
+                  <p class="ai-question">おつかれさま！まずは「日付」と「対戦相手」を教えてね。</p>
+                  <p class="ai-sub">練習の日は「チーム練習」「紅白戦」でもOK！</p>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="player-date">📅 日付（自動入力）</label>
+                <input type="date" id="player-date" class="text-input" />
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="player-opponent">🆚 対戦相手・メニュー</label>
+                <button type="button" id="mic-player-opponent" class="voice-btn" data-target="player-opponent">
+                  🎤 声で対戦相手を入れる
+                </button>
+                <div id="interim-player-opponent" class="interim-preview"></div>
+                <input type="text" id="player-opponent" class="text-input" placeholder="例：〇〇FC、紅白戦 など（手でも直せます）" />
+              </div>
+            </div>
+
+            <!-- Step 2: Goal / Catchphrase -->
+            <div class="player-step" data-step="2" hidden>
+              <div class="ai-prompt-box">
+                <div class="ai-avatar" aria-hidden="true">🤖</div>
+                <div>
+                  <p class="ai-question">今日の目標や、試合前の「合言葉」はなんだった？</p>
+                  <p class="ai-sub">コーチと決めたことや、自分が意識したことを話してみよう！</p>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="player-goal">🔥 今日の目標・試合前の合言葉</label>
+                <button type="button" id="mic-player-goal" class="voice-btn" data-target="player-goal">
+                  🎤 声で目標・合言葉を話す
+                </button>
+                <div id="interim-player-goal" class="interim-preview"></div>
+                <textarea id="player-goal" class="text-area" placeholder="例：受ける前に首を2回ふる！切り替えゼロ秒！"></textarea>
+              </div>
+            </div>
+
+            <!-- Step 3: 6 O/X Checks -->
+            <div class="player-step" data-step="3" hidden>
+              <div class="ai-prompt-box">
+                <div class="ai-avatar" aria-hidden="true">🤖</div>
+                <div>
+                  <p class="ai-question">6つのチェック！できたことは「○」、もっとがんばりたいことはタップして「×」にしよう。</p>
+                  <p class="ai-sub">タップするたびに ○ と × が切り替わるよ！</p>
+                </div>
+              </div>
+
+              <div id="player-ox-container" class="ox-grid" role="group" aria-label="個人とチームの○×チェック項目">
+                <!-- Populated / interactive buttons -->
+              </div>
+            </div>
+
+            <!-- Step 4: Best Play -->
+            <div class="player-step" data-step="4" hidden>
+              <div class="ai-prompt-box">
+                <div class="ai-avatar" aria-hidden="true">🤖</div>
+                <div>
+                  <p class="ai-question">今日、一番うまくいったプレーを教えて！</p>
+                  <p class="ai-sub">どんな場面で、どんな工夫ができたかな？</p>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="player-best-play">✨ 一番うまくいったプレー</label>
+                <button type="button" id="mic-player-best-play" class="voice-btn" data-target="player-best-play">
+                  🎤 声でうまくいったプレーを話す
+                </button>
+                <div id="interim-player-best-play" class="interim-preview"></div>
+                <textarea id="player-best-play" class="text-area" placeholder="例：後半に顔を上げて逆サイドの味方へスルーパスを出せた！"></textarea>
+              </div>
+            </div>
+
+            <!-- Step 5: Next Practice -->
+            <div class="player-step" data-step="5" hidden>
+              <div class="ai-prompt-box">
+                <div class="ai-avatar" aria-hidden="true">🤖</div>
+                <div>
+                  <p class="ai-question">さいごの質問！次の練習でやること（必要な練習）はなにかな？</p>
+                  <p class="ai-sub">ここで書いたことが「試合前30秒チェック」にも出るよ！</p>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="player-next-practice">🎯 次の練習でやること（必要な練習）</label>
+                <button type="button" id="mic-player-next-practice" class="voice-btn" data-target="player-next-practice">
+                  🎤 声で次の練習テーマを話す
+                </button>
+                <div id="interim-player-next-practice" class="interim-preview"></div>
+                <textarea id="player-next-practice" class="text-area" placeholder="例：ファーストタッチを前に置いてすぐパスを出せるように練習する"></textarea>
+              </div>
+            </div>
+
+            <!-- Step 6: Review & Save -->
+            <div class="player-step" data-step="6" hidden>
+              <div class="ai-prompt-box">
+                <div class="ai-avatar" aria-hidden="true">🙌</div>
+                <div>
+                  <p class="ai-question">バッチリ振り返れたね！内容を確認して「記録する」を押そう。</p>
+                  <p class="ai-sub">直したいところがあれば「もどる」でいつでも直せるよ。</p>
+                </div>
+              </div>
+
+              <div id="player-review-summary" class="check30-block" style="margin-bottom: 12px;"></div>
+
+              <button type="button" id="btn-save-player" class="btn btn-primary btn-full">
+                💾 選手ノートを記録する
+              </button>
+            </div>
+
+            <!-- Wizard Prev / Next Navigation -->
+            <div class="step-nav">
+              <button type="button" id="btn-player-prev" class="btn btn-secondary" hidden>
+                ← もどる
+              </button>
+              <button type="button" id="btn-player-next" class="btn btn-primary">
+                つぎへ →
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ② COACH MODE (Monologue Auto-Sort) -->
+        <div id="panel-mode-coach" class="mode-panel" hidden>
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">② コーチモード</h2>
+              <span class="mode-tag tag-coach">ひとりごと自動仕分け</span>
+            </div>
+
+            <div class="field-group" style="display: grid; grid-template-columns: 1fr 1.2fr; gap: 8px;">
+              <div>
+                <label class="field-label" for="coach-date">📅 日付</label>
+                <input type="date" id="coach-date" class="text-input" />
+              </div>
+              <div>
+                <label class="field-label" for="coach-target">🏟️ 対戦相手・対象</label>
+                <input type="text" id="coach-target" class="text-input" placeholder="例：U-11 vs 〇〇SC" />
+              </div>
+            </div>
+
+            <div class="field-group">
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+                <label class="field-label" for="coach-raw-monologue" style="margin-bottom: 0;">🗣️ 帰り道のひとりごとメモ（順番自由）</label>
+                <button type="button" id="btn-coach-sample" class="btn btn-outline btn-sm">例文を入れる</button>
+              </div>
+              <span class="field-hint">試合の流れ・結果・原因・選手の様子・次の練習などを気にせず一気に吹き込んでください。</span>
+
+              <button type="button" id="mic-coach-monologue" class="voice-btn" data-target="coach-raw-monologue">
+                🎤 音声で一気に吹き込む
+              </button>
+              <div id="interim-coach-raw-monologue" class="interim-preview"></div>
+              <textarea id="coach-raw-monologue" class="text-area is-large" placeholder="例：前半は風下で押し込まれた。開始5分に左サイドを崩されて失点し1対2で敗戦。きっかけは奪われた瞬間の切り替えが遅れてボランチ脇が空いたこと。奪われた後5秒の囲い込みを徹底したい。タロウくんは背後への抜け出しが素晴らしかった。ハルトは受ける前の首振りが課題。次回の練習テーマは攻守の切り替えとサポート角度に取り組む。"></textarea>
+            </div>
+
+            <button type="button" id="btn-coach-organize" class="btn btn-coach btn-full">
+              ✨ 6つの枠に整理する
+            </button>
+          </div>
+
+          <!-- Organized 6 Boxes Preview & Edit -->
+          <div id="coach-organized-card" class="card">
+            <div class="card-header">
+              <h3 class="card-title">📋 整理プレビュー（手修正・声追記OK）</h3>
+              <button type="button" id="btn-toggle-sentence-mover" class="btn btn-outline btn-sm" hidden>
+                文の移動 ▾
+              </button>
+            </div>
+
+            <!-- One-tap Sentence Reassignment Panel -->
+            <div id="coach-sentence-mover" class="sentence-mover" hidden>
+              <p class="field-hint" style="margin-top: 0; font-weight: 700;">
+                💡 違う枠に入った文があれば、プルダウンでワンタップ移動できます：
+              </p>
+              <div id="coach-sentence-chips"></div>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="coach-fact">① 事実（起きた展開・状況）</label>
+              <button type="button" id="mic-coach-fact" class="voice-btn is-compact" data-target="coach-fact">🎤 事実を声で追記</button>
+              <div id="interim-coach-fact" class="interim-preview"></div>
+              <textarea id="coach-fact" class="text-area" placeholder="試合状況や客観的な事実"></textarea>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="coach-result">② 結果（スコア・得失点・成否）</label>
+              <button type="button" id="mic-coach-result" class="voice-btn is-compact" data-target="coach-result">🎤 結果を声で追記</button>
+              <div id="interim-coach-result" class="interim-preview"></div>
+              <textarea id="coach-result" class="text-area" style="min-height: 74px;" placeholder="スコアやプレーの結果"></textarea>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="coach-trigger">③ その結果のきっかけ（原因・ターニングポイント）</label>
+              <button type="button" id="mic-coach-trigger" class="voice-btn is-compact" data-target="coach-trigger">🎤 きっかけを声で追記</button>
+              <div id="interim-coach-trigger" class="interim-preview"></div>
+              <textarea id="coach-trigger" class="text-area" placeholder="なぜその結果になったのか（きっかけ）"></textarea>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="coach-learning">④ 学習（次への活かし方）</label>
+              <button type="button" id="mic-coach-learning" class="voice-btn is-compact" data-target="coach-learning">🎤 学習を声で追記</button>
+              <div id="interim-coach-learning" class="interim-preview"></div>
+              <textarea id="coach-learning" class="text-area" placeholder="次へどう活かすか・指導上の気づき"></textarea>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="coach-players">⑤ 選手ごとの良い点・課題メモ</label>
+              <button type="button" id="mic-coach-players" class="voice-btn is-compact" data-target="coach-players">🎤 選手メモを声で追記</button>
+              <div id="interim-coach-players" class="interim-preview"></div>
+              <textarea id="coach-players" class="text-area" placeholder="〇〇くん：良い点／課題 など"></textarea>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="coach-next-theme">⑥ 次回の練習テーマ</label>
+              <button type="button" id="mic-coach-next-theme" class="voice-btn is-compact" data-target="coach-next-theme">🎤 練習テーマを声で追記</button>
+              <div id="interim-coach-next-theme" class="interim-preview"></div>
+              <textarea id="coach-next-theme" class="text-area" style="min-height: 74px;" placeholder="次のトレーニングで取り組むテーマ"></textarea>
+            </div>
+
+            <button type="button" id="btn-save-coach" class="btn btn-primary btn-full" style="margin-top: 8px;">
+              💾 コーチノートを記録する
+            </button>
+          </div>
+        </div>
+
+        <!-- ③ SELF MODE (Experiment & Sensation Log) -->
+        <div id="panel-mode-self" class="mode-panel" hidden>
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">③ 自分モード</h2>
+              <span class="mode-tag tag-self">実験・体感ログ</span>
+            </div>
+
+            <div class="field-group" style="display: grid; grid-template-columns: 1fr 1.2fr; gap: 8px;">
+              <div>
+                <label class="field-label" for="self-date">📅 日付</label>
+                <input type="date" id="self-date" class="text-input" />
+              </div>
+              <div>
+                <label class="field-label" for="self-scene">⚡ 場面・テーマ</label>
+                <input type="text" id="self-scene" class="text-input" placeholder="例：トラップ・ターン" />
+              </div>
+            </div>
+
+            <!-- Optional One-Shot Voice Split for Self Mode -->
+            <div class="field-group" style="background: var(--bg-subtle); padding: 12px; border-radius: var(--radius-md);">
+              <label class="field-label" for="self-quick-voice">🎙️ プレー直後のまとめ吹き込み（任意）</label>
+              <span class="field-hint">一気に話して「3項目へ振り分け」を押すか、下の3枠へ直接吹き込めます。</span>
+              <button type="button" id="mic-self-quick" class="voice-btn" data-target="self-quick-voice">
+                🎤 感覚をまとめて吹き込む
+              </button>
+              <div id="interim-self-quick-voice" class="interim-preview"></div>
+              <textarea id="self-quick-voice" class="text-area" style="min-height: 76px;" placeholder="例：今日は背中で相手を感じながら半身で受けることを試した。手応えとして前を向くスピードが上がった。次回は逆足でのファーストタッチを実験する。"></textarea>
+              <button type="button" id="btn-self-organize" class="btn btn-outline btn-sm btn-full" style="margin-top: 8px;">
+                ↓ 下の3項目へ自動振り分け
+              </button>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="self-tried">① 試したこと（仮説・身体操作・ポジショニング）</label>
+              <button type="button" id="mic-self-tried" class="voice-btn is-compact" data-target="self-tried">
+                🎤 「試したこと」を音声入力
+              </button>
+              <div id="interim-self-tried" class="interim-preview"></div>
+              <textarea id="self-tried" class="text-area" placeholder="どんな身体の使い方・立ち位置・ボールタッチを試したか"></textarea>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="self-feeling">② 手応え・結果</label>
+              <button type="button" id="mic-self-feeling" class="voice-btn is-compact" data-target="self-feeling">
+                🎤 「手応え・結果」を音声入力
+              </button>
+              <div id="interim-self-feeling" class="interim-preview"></div>
+              <textarea id="self-feeling" class="text-area" placeholder="実際の感覚・うまくいった点・違和感など"></textarea>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="self-next-exp">③ 次回の実験テーマ</label>
+              <button type="button" id="mic-self-next-exp" class="voice-btn is-compact" data-target="self-next-exp">
+                🎤 「次回の実験テーマ」を音声入力
+              </button>
+              <div id="interim-self-next-exp" class="interim-preview"></div>
+              <textarea id="self-next-exp" class="text-area" placeholder="次のプレーで試したい仮説・テーマ"></textarea>
+            </div>
+
+            <button type="button" id="btn-save-self" class="btn btn-primary btn-full" style="margin-top: 8px;">
+              💾 自分ログを記録する
+            </button>
+          </div>
+        </div>
+
+        <!-- Post-Save Instant Action Banner -->
+        <div id="post-save-banner" class="card" hidden style="border: 2px solid var(--brand-primary); background: var(--brand-primary-soft);">
+          <p style="margin: 0 0 10px; font-weight: 900; font-size: 0.98rem;" id="post-save-msg">
+            ✅ 記録を保存しました！
+          </p>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" id="btn-post-save-print" class="btn btn-primary btn-sm" style="flex: 1;">
+              🖨️ 白黒印刷 / PDF出力
+            </button>
+            <button type="button" id="btn-post-save-check30" class="btn btn-outline btn-sm" style="flex: 1;">
+              ⚡ 30秒チェックを見る
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 2: PRE-MATCH 30-SECOND CHECK
+           ================================================================ -->
+      <section id="view-check30" class="view-panel" aria-label="試合前30秒チェック画面">
+        <div class="card" style="background: var(--text-main); color: #ffffff; padding: 14px 16px;">
+          <h2 style="margin: 0; font-size: 1.08rem; font-weight: 900;">⚡ 試合前30秒チェック</h2>
+          <p style="margin: 4px 0 0; font-size: 0.8rem; opacity: 0.86;">
+            ピッチに入る前、各モードの「直近の合言葉」と「課題テーマ」だけを一目で確認！
+          </p>
+        </div>
+
+        <div id="check30-content"></div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 3: HISTORY & MONOCHROME PRINT (A4 / A6)
+           ================================================================ -->
+      <section id="view-history" class="view-panel" aria-label="履歴と白黒印刷・PDF出力">
+        <!-- Print Controller (Hidden when printing) -->
+        <div class="print-toolbar no-print">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+            <h2 style="margin: 0; font-size: 1rem; font-weight: 900;">🖨️ 白黒印刷・PDF出力（完全モノクロ）</h2>
+          </div>
+          <p style="margin: 4px 0 8px; font-size: 0.78rem; opacity: 0.88;">
+            白背景・黒文字のみで出力します。A6（4分割）では下の履歴から最大4件チェックしてA4用紙1枚にまとめ印刷できます。
+          </p>
+
+          <div class="layout-toggle-group" role="group" aria-label="印刷サイズ切替">
+            <button type="button" id="btn-layout-a4" class="layout-toggle-btn is-active">
+              📄 A4サイズ（1枚全面）
+            </button>
+            <button type="button" id="btn-layout-a6" class="layout-toggle-btn">
+              ✂️ A6サイズ（A4を4分割）
+            </button>
+          </div>
+
+          <div style="display: flex; gap: 8px;">
+            <button type="button" id="btn-exec-print" class="btn btn-full" style="background: #ffd43b; color: #000000; min-height: 48px;">
+              🖨️ このレイアウトで印刷 / PDF保存
+            </button>
+          </div>
+        </div>
+
+        <!-- Pure Monochrome Print Sheet (Visible on Screen as Preview AND Printed on Paper) -->
+        <div id="print-sheet-container" class="print-preview-wrapper" aria-label="印刷プレビュー">
+          <!-- Dynamically rendered A4 or A6 2x2 monochrome layout -->
+        </div>
+
+        <!-- Saved Notes History List (Hidden when printing) -->
+        <div class="no-print">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin: 16px 2px 8px;">
+            <h3 style="margin: 0; font-size: 0.98rem; font-weight: 900;">📚 保存された記録一覧</h3>
+            <button type="button" id="btn-retry-unsynced" class="btn btn-outline btn-sm" hidden>
+              🔄 未送信をシートへ送る
+            </button>
+          </div>
+
+          <div class="filter-pills" role="tablist" aria-label="履歴フィルター">
+            <button type="button" class="filter-pill is-active" data-filter="all">すべて</button>
+            <button type="button" class="filter-pill" data-filter="player">① 選手</button>
+            <button type="button" class="filter-pill" data-filter="coach">② コーチ</button>
+            <button type="button" class="filter-pill" data-filter="self">③ 自分</button>
+          </div>
+
+          <div id="history-list-container"></div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 4: SETTINGS & GOOGLE SHEETS (GAS) INTEGRATION
+           ================================================================ -->
+      <section id="view-settings" class="view-panel" aria-label="設定とスプレッドシート連携">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">🔗 Googleスプレッドシート連携</h2>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="input-gas-url">GAS WebアプリURL（貼るだけで連携完了）</label>
+            <span class="field-hint">
+              デプロイして発行された <code>https://script.google.com/macros/s/.../exec</code> のURLを貼り付けてください。未設定でもこのスマホ内に自動保存されます。
+            </span>
+            <input type="url" id="input-gas-url" class="text-input" placeholder="https://script.google.com/macros/s/XXXX/exec" />
+          </div>
+
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" id="btn-save-gas-url" class="btn btn-primary" style="flex: 1;">
+              💾 URLを保存する
+            </button>
+            <button type="button" id="btn-test-gas-url" class="btn btn-secondary" style="flex: 1;">
+              📡 接続テスト
+            </button>
+          </div>
+
+          <p id="gas-test-result" class="field-hint" style="margin-top: 10px; font-weight: 700;"></p>
+        </div>
+
+        <!-- Ready-to-copy GAS Code & Smartphone Guide right inside the app -->
+        <div class="card">
+          <h3 class="card-title" style="margin-bottom: 8px;">📱 スマホだけでできる連携手順（3分）</h3>
+          <ol style="padding-left: 20px; margin: 0 0 12px; font-size: 0.85rem; color: var(--text-main); line-height: 1.65;">
+            <li>作成済みのGoogleスプレッドシート「<strong>3モード切替型・音声サッカーノート</strong>」をスマホのブラウザ（Safari / Chrome）で開きます（※スプレッドシートアプリが開く場合は長押し→「新しいタブで開く」）。</li>
+            <li>ブラウザのメニューから<strong>「PC版サイトを表示（デスクトップ用Webサイトを表示）」</strong>に切り替えます。</li>
+            <li>上部メニューの<strong>「拡張機能」＞「Apps Script」</strong>をタップします。</li>
+            <li>最初から書いてある短いコードを消し、下の<strong>「GASコードをコピー」</strong>ボタンでコピーしたコードを貼り付けて保存（💾アイコン）します。</li>
+            <li>右上の<strong>「デプロイ」＞「新しいデプロイ」</strong>を選び、種類の選択（⚙️）で<strong>「ウェブアプリ」</strong>を選びます。</li>
+            <li>アクセスできるユーザーを<strong>「全員」</strong>にして「デプロイ」を押し、アクセスを承認します。</li>
+            <li>表示された<strong>ウェブアプリのURL（.../exec）</strong>をコピーして、上の欄に貼り付ければ完了です！</li>
+          </ol>
+
+          <button type="button" id="btn-copy-gas-code" class="btn btn-outline btn-full btn-sm">
+            📋 GASコードをワンタップでコピー
+          </button>
+          <pre id="gas-code-display" class="code-box" aria-label="GASコード"></pre>
+        </div>
+
+        <!-- Backup & Standalone Download -->
+        <div class="card">
+          <h3 class="card-title" style="margin-bottom: 8px;">🗂️ データ管理・バックアップ</h3>
+          <p class="field-hint">このブラウザ内（LocalStorage）に保存されている記録をJSON形式で書き出したり、デモ用のサンプル記録を追加して印刷や30秒チェックを試せます。</p>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" id="btn-insert-demo-data" class="btn btn-outline btn-sm" style="flex: 1;">
+              ✨ お試しサンプル記録を追加
+            </button>
+            <button type="button" id="btn-export-json" class="btn btn-outline btn-sm" style="flex: 1;">
+              ⬇️ JSONバックアップ保存
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Toast Feedback -->
+    <div id="toast-banner" class="toast-banner" role="status" aria-live="polite"></div>
+
+    <!-- Bottom Thumb Navigation -->
+    <nav class="bottom-nav no-print" aria-label="メインナビゲーション">
+      <div class="bottom-nav-inner">
+        <button type="button" id="nav-btn-record" class="nav-tab-btn is-active" data-view="record">
+          <span class="nav-tab-icon" aria-hidden="true">🎙️</span>
+          <span class="nav-tab-label">記録する</span>
+        </button>
+        <button type="button" id="nav-btn-check30" class="nav-tab-btn" data-view="check30">
+          <span class="nav-tab-icon" aria-hidden="true">⚡</span>
+          <span class="nav-tab-label">30秒チェック</span>
+        </button>
+        <button type="button" id="nav-btn-history" class="nav-tab-btn" data-view="history">
+          <span class="nav-tab-icon" aria-hidden="true">🖨️</span>
+          <span class="nav-tab-label">履歴・印刷</span>
+        </button>
+        <button type="button" id="nav-btn-settings" class="nav-tab-btn" data-view="settings">
+          <span class="nav-tab-icon" aria-hidden="true">⚙️</span>
+          <span class="nav-tab-label">設定・連携</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
